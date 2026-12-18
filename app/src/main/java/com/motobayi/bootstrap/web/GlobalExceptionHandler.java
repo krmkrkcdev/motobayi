@@ -1,7 +1,11 @@
 package com.motobayi.bootstrap.web;
 
+import com.motobayi.shared.domain.ConcurrencyConflictException;
 import com.motobayi.shared.domain.DomainException;
+import com.motobayi.shared.domain.ForbiddenException;
 import com.motobayi.shared.domain.NotFoundException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -28,6 +32,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail notFound(NotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, ex.code(), ex.getMessage());
+    }
+
+    /** Veri (kiracı) bazlı yetki: kimlik doğru, ama bu kayıt üzerinde yetki yok. */
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail forbidden(ForbiddenException ex) {
+        return problem(HttpStatus.FORBIDDEN, ex.code(), ex.getMessage());
+    }
+
+    @ExceptionHandler(ConcurrencyConflictException.class)
+    ProblemDetail staleVersion(ConcurrencyConflictException ex) {
+        return problem(HttpStatus.CONFLICT, ex.code(), ex.getMessage());
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    ProblemDetail unreadable(Exception ex) {
+        return problem(HttpStatus.BAD_REQUEST, "request.malformed", "İstek okunamadı: alan tipleri veya JSON biçimi hatalı");
     }
 
     /** İş kuralı ihlali: istek sözdizimsel olarak doğru ama iş açısından işlenemez → 422. */

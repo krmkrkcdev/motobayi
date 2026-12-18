@@ -2,6 +2,8 @@ package com.motobayi;
 
 import com.motobayi.shared.domain.DomainException;
 import com.motobayi.support.IntegrationTest;
+import com.motobayi.support.SeedUsers;
+import com.motobayi.support.TestSecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -12,8 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Duman testi: uygulama gerçek PostgreSQL ile açılıyor mu, Flyway migration'ları uygulanıyor mu,
- * hata modeli sözleşmeye uyuyor mu?
+ * Duman testi: uygulama gerçek altyapıyla açılıyor mu, Flyway migration'ları uygulanıyor mu,
+ * hata modeli ve açık uç noktalar sözleşmeye uyuyor mu?
  */
 @IntegrationTest
 @Import(ApplicationIT.ProbeController.class)
@@ -23,7 +25,7 @@ class ApplicationIT {
     RestTestClient http;
 
     @Test
-    void startsWithMigratedDatabaseAndReportsHealthy() {
+    void healthIsPublicAndUp() {
         http.get().uri("/actuator/health").exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.status").isEqualTo("UP");
@@ -31,9 +33,11 @@ class ApplicationIT {
 
     @Test
     void domainErrorsAreReturnedAsProblemDetails() {
-        http.get().uri("/test/domain-error").exchange()
+        http.get().uri("/api/test/domain-error")
+                .header("Authorization", "Bearer " + TestSecurityConfig.tokenFor(SeedUsers.KADIKOY_TECHNICIAN))
+                .exchange()
                 .expectStatus().isEqualTo(422)
-                .expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
                 .expectBody()
                 .jsonPath("$.code").isEqualTo("stock.insufficient")
                 .jsonPath("$.status").isEqualTo(422)
@@ -41,7 +45,7 @@ class ApplicationIT {
     }
 
     @Test
-    void exposesOpenApiDocument() {
+    void exposesOpenApiDocumentPublicly() {
         http.get().uri("/v3/api-docs").exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.openapi").exists();
@@ -49,15 +53,19 @@ class ApplicationIT {
 
     @Test
     void exposesPrometheusMetrics() {
-        http.get().uri("/actuator/prometheus").exchange()
-                .expectStatus().isOk();
+        http.get().uri("/actuator/prometheus").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void unknownNonApiPathsAreDenied() {
+        http.get().uri("/actuator/env").exchange().expectStatus().isUnauthorized();
     }
 
     /** Sadece testte var olan, hata modelini tetiklemek için küçük bir uç nokta. */
     @TestConfiguration
     @RestController
     static class ProbeController {
-        @GetMapping("/test/domain-error")
+        @GetMapping("/api/test/domain-error")
         String fail() {
             throw new DomainException("stock.insufficient", "Yeterli stok yok");
         }

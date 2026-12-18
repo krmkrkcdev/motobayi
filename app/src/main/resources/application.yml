@@ -21,7 +21,29 @@ spring:
         jdbc.time_zone: UTC
         default_batch_fetch_size: 50   # Lazy koleksiyonlarda N+1 yerine IN (...) ile toplu yükleme.
   flyway:
+    # Alt klasörler (db/migration/identity, db/migration/catalog, ...) otomatik taranır.
     locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:16379}
+  cache:
+    type: redis
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Backend, token'ın imzasını bu adresteki açık anahtarlarla (JWKS) doğrular ve 'iss' alanını kontrol eder.
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:18180/realms/motobayi}
+
+motobayi:
+  cache:
+    ttl: 10m
+  keycloak:
+    base-url: ${KEYCLOAK_URL:http://localhost:18180}
+    realm: motobayi
+    client-id: motobayi-backend
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:}
 
 server:
   port: ${SERVER_PORT:18080}

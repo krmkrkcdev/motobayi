@@ -1,10 +1,16 @@
 package com.motobayi;
 
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -51,6 +57,41 @@ class ArchitectureTest {
             .that().resideInAPackage("com.motobayi.shared..")
             .should().dependOnClassesThat().resideOutsideOfPackages("com.motobayi.shared..", "java..")
             .because("shared kernel herkesin bağımlı olduğu temeldir; kendisi kimseye bağımlı olamaz");
+
+    /**
+     * Modül sınırı: bir iş modülü, başka bir modülün yalnızca {@code api} paketini kullanabilir.
+     * Örn. ileride service modülü identity'nin {@code CurrentUserProvider}'ını kullanabilir,
+     * ama {@code identity.domain.Role} ya da {@code identity.adapter...} sınıflarına dokunamaz.
+     */
+    @ArchTest
+    static final ArchRule modulesTalkOnlyThroughPublicApi = classes()
+            .that().resideInAPackage("com.motobayi..")
+            .should(new ArchCondition<>("başka modüllere yalnızca api paketi üzerinden erişmeli") {
+                @Override
+                public void check(JavaClass origin, ConditionEvents events) {
+                    String from = moduleOf(origin);
+                    if (from == null) return;
+                    for (Dependency d : origin.getDirectDependenciesFromSelf()) {
+                        JavaClass target = d.getTargetClass();
+                        String to = moduleOf(target);
+                        if (to != null && !to.equals(from)
+                                && !target.getPackageName().startsWith("com.motobayi." + to + ".api")) {
+                            events.add(SimpleConditionEvent.violated(d, d.getDescription()));
+                        }
+                    }
+                }
+            });
+
+    /** com.motobayi.&lt;modül&gt;... → modül adı; shared, bootstrap ve kök paket modül sayılmaz. */
+    private static String moduleOf(JavaClass c) {
+        String pkg = c.getPackageName();
+        if (!pkg.startsWith("com.motobayi.")) return null;
+        String module = pkg.substring("com.motobayi.".length()).split("\\.")[0];
+        return switch (module) {
+            case "shared", "bootstrap" -> null;
+            default -> module;
+        };
+    }
 
     @ArchTest
     static final ArchRule modulesAreFreeOfCycles = slices()

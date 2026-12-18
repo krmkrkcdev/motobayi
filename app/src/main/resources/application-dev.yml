@@ -1,0 +1,11 @@
+# Yerel geliştirme profili: sentetik veriler (db/seed) yüklenir.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+    # Modüller farklı sürüm aralıkları kullandığından (ADR-0003), yeni bir şema migration'ı mevcut bir
+    # seed'den daha küçük numaralı olabilir. Geliştirme veritabanında buna izin veriyoruz; üretimde seed yok.
+    out-of-order: true
+
+motobayi:
+  keycloak:
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:motobayi-backend-dev-secret}
