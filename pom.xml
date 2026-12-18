@@ -28,6 +28,7 @@
         <module>modules/identity</module>
         <module>modules/catalog</module>
         <module>modules/inventory</module>
+        <module>modules/service</module>
         <module>app</module>
     </modules>
 
@@ -63,6 +64,11 @@
             <dependency>
                 <groupId>com.motobayi</groupId>
                 <artifactId>inventory</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.motobayi</groupId>
+                <artifactId>service</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

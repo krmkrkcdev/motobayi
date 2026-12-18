@@ -247,7 +247,7 @@ function PolicyForm({ distributorId }: { distributorId: string }) {
     enabled: can(me.data, 'CATALOG_WARRANTY_RULES'),
   })
   const save = useMutation({
-    mutationFn: (v: { preApprovalRequired: boolean; photoPolicy: PhotoPolicy }) =>
+    mutationFn: (v: { preApprovalRequired: boolean; photoPolicy: PhotoPolicy; laborVatRate: number }) =>
       api.put<Policy>('/api/v1/catalog/policy', { ...v, version: policy.data!.version }),
     onSuccess: () => {
       message.success('Servis politikası kaydedildi')
@@ -260,7 +260,7 @@ function PolicyForm({ distributorId }: { distributorId: string }) {
     <Form key={policy.data.version} form={form} layout="vertical" style={{ maxWidth: 520 }} disabled={!editable}
       initialValues={policy.data} onFinish={(v) => save.mutate(v)}>
       <Alert type="info" showIcon style={{ marginBottom: 16 }}
-        message="Bu kurallar bayilerdeki iş emirlerine uygulanır (iş emri modülüyle birlikte devreye girer)." />
+        message="Bu kurallar bayilerdeki iş emirlerine uygulanır. İşçilik KDV oranı yeni eklenen işçilik satırlarında kullanılır; ön onay ve fotoğraf kuralı sonraki adımda (4b) devreye girer." />
       <Form.Item name="preApprovalRequired" label="İşe başlamadan önce distribütör onayı" valuePropName="checked">
         <Switch checkedChildren="Zorunlu" unCheckedChildren="Gerekmez" />
       </Form.Item>
@@ -272,6 +272,9 @@ function PolicyForm({ distributorId }: { distributorId: string }) {
             { value: 'NONE', label: 'Kapalı' },
           ]}
         />
+      </Form.Item>
+      <Form.Item name="laborVatRate" label="İşçilik KDV oranı" extra="Parçalarda oran parça kartından gelir; işçilikte bu politikadan.">
+        <Select style={{ width: 120 }} options={[0, 1, 10, 20].map((r) => ({ value: r, label: `%${r}` }))} />
       </Form.Item>
       {editable && <Button type="primary" htmlType="submit" loading={save.isPending}>Kaydet</Button>}
     </Form>

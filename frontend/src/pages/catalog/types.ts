@@ -116,5 +116,6 @@ export interface Policy {
   distributorId: string
   preApprovalRequired: boolean
   photoPolicy: PhotoPolicy
+  laborVatRate: number
   version: number
 }
