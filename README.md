@@ -125,8 +125,10 @@ docker compose up -d keycloak
 ├── app/                    Çalıştırılabilir uygulama: modülleri birleştirir, ortak yapılandırma, mimari testler
 ├── platform/shared-kernel/ Ortak, framework'süz yapı taşları (Money, DomainException)
 ├── modules/
-│   └── identity/           Organizasyon, kullanıcı, rol → sayfa yetkisi, Keycloak entegrasyonu
+│   ├── identity/           Organizasyon, kullanıcı, rol → sayfa yetkisi, Keycloak entegrasyonu
+│   └── catalog/            Marka, model, parça, işçilik süresi ve ücreti, garanti kuralı, servis politikası
 ├── frontend/               React + TypeScript arayüzü
+├── tools/seed/            Sentetik veri üreticileri (sabit tohumlu, tekrarlanabilir)
 ├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
 ├── docs/
 │   ├── gereksinimler.md    Alan gereksinimleri ve iş kuralları
@@ -140,7 +142,7 @@ docker compose up -d keycloak
 |---|---|---|
 | 0 | İskelet, altyapı, CI, hata modeli, gözlemlenebilirlik | ✅ |
 | 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ✅ |
-| 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ⏳ |
+| 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ✅ |
 | 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | |
 | 4 | service: araç, iş emri akışı, fotoğraf, distribütör onayı | |
 | 5 | warranty: başvuru, kısmi onay | |
