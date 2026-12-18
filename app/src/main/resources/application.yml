@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: motobayi
+  threads:
+    virtual:
+      # Java 21 sanal thread'leri: her HTTP isteği ucuz bir sanal thread'de çalışır.
+      # I/O beklerken (DB, Kafka, harici muhasebe) işletim sistemi thread'i bloke olmaz.
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:15432/motobayi}
+    username: ${DB_USER:motobayi}
+    password: ${DB_PASSWORD:motobayi}
+  jpa:
+    # Open Session In View kapalı: lazy ilişkiler controller'da sessizce sorgu atamaz.
+    # Böylece N+1 sorunları gizlenmez, servis katmanında açıkça fetch etmek zorunda kalırız.
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Şemayı Hibernate değil Flyway yönetir; Hibernate sadece uyumu doğrular.
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        default_batch_fetch_size: 50   # Lazy koleksiyonlarda N+1 yerine IN (...) ile toplu yükleme.
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:18080}
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true   # /actuator/health/liveness ve /readiness (Kubernetes/compose healthcheck için)
+  tracing:
+    sampling:
+      probability: 1.0  # Geliştirmede her isteği izle; üretimde düşürülür (ör. 0.1).
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:14318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_METRICS_ENDPOINT:http://localhost:14318/v1/metrics}
+        step: 15s
+  observations:
+    key-values:
+      application: motobayi
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}   # Sunucuda LOG_FORMAT=ecs ile JSON log; lokalde boş = okunabilir düz metin.
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

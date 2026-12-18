@@ -1,0 +1,128 @@
+# MotoBayi: Motosiklet Bayi ve Distribütör Yönetim Platformu
+
+Birden çok distribütör ve markaya hizmet veren, bayilerin servis (iş emri), garanti, yedek parça
+stoğu ve ön muhasebe işlemlerini yönettiği çok kiracılı (multi-tenant) bir platform.
+
+> Tüm veriler sentetiktir. Marka, distribütör ve bayi adları kurgusaldır.
+
+## Mimari
+
+**Modüler monolit** ([ADR-0001](docs/adr/0001-moduler-monolit.md)). Her modülün içi
+**hexagonal** ([ADR-0003](docs/adr/0003-hexagonal-ve-modul-sinirlari.md)) ve sınırlar ArchUnit testleriyle korunuyor.
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript<br/>Ant Design] -->|JWT| API
+    KC[Keycloak<br/>OAuth2 / OIDC] -.token.-> UI
+    subgraph API[Spring Boot - modüler monolit]
+        direction TB
+        identity[identity<br/>kiracı, rol, sayfa yetkisi]
+        catalog[catalog<br/>marka, model, parça, işçilik, garanti kuralı]
+        inventory[inventory<br/>depo, FIFO, rezervasyon, transfer]
+        service[service<br/>araç, iş emri]
+        warranty[warranty<br/>garanti başvurusu]
+        accounting[accounting<br/>cari, fatura, tahsilat]
+        reporting[reporting<br/>okuma modelleri]
+    end
+    API --> PG[(PostgreSQL)]
+    API --> R[(Redis<br/>cache, lock)]
+    API <--> K[[Kafka<br/>outbox olayları]]
+    K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
+    API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
+```
+
+## Teknoloji yığını
+
+| Alan | Seçim |
+|---|---|
+| Backend | Java 21 (sanal thread'ler), Spring Boot 4.2, Spring Data JPA / Hibernate 7, Maven (çok modüllü) ([ADR-0007](docs/adr/0007-java21-spring-boot-4.md)) |
+| Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
+| Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT |
+| Cache / kilit | Redis |
+| Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
+| Dayanıklılık | Resilience4j ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md)) |
+| API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
+| Gözlemlenebilirlik | Micrometer, OpenTelemetry, Grafana LGTM ([ADR-0005](docs/adr/0005-gozlemlenebilirlik.md)) |
+| Test | JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit |
+| Frontend | React 19, TypeScript, Vite, Ant Design, TanStack Query |
+| CI | GitHub Actions |
+
+## Hızlı başlangıç
+
+Gereksinimler: Docker, **Java 21**, Node 22+. Maven kurmaya gerek yok, `./mvnw` kendini indirir.
+
+macOS'ta birden çok JDK varsa:
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+```
+
+```bash
+# 1) Altyapı: PostgreSQL, Redis, Kafka, Keycloak, Grafana LGTM
+docker compose up -d
+
+# 2) Backend (http://localhost:18080)
+./mvnw -pl app -am spring-boot:run
+
+# 3) Frontend (http://localhost:15173)
+cd frontend && npm install && npm run dev
+```
+
+### Adresler
+
+Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer projelerle çakışmaz.
+
+| Servis | Adres | Giriş |
+|---|---|---|
+| Frontend | http://localhost:15173 | |
+| Backend API | http://localhost:18080 | |
+| Swagger UI | http://localhost:18080/swagger-ui.html | |
+| Keycloak | http://localhost:18180 | admin / admin |
+| Grafana | http://localhost:13000 | admin / admin |
+| Kafka UI | http://localhost:18085 | |
+| PostgreSQL | localhost:15432 | motobayi / motobayi |
+| Redis | localhost:16379 | |
+
+## Testler
+
+```bash
+./mvnw test     # Birim ve mimari testleri (Docker gerekmez)
+./mvnw verify   # + Testcontainers entegrasyon testleri (Docker gerekir)
+```
+
+- `*Test` → birim testleri (Surefire)
+- `*IT` → gerçek PostgreSQL/Kafka/Redis ile entegrasyon testleri (Failsafe)
+- `ArchitectureTest` → mimari kurallar (domain'de framework yasağı, katman yönü, döngüsüz modüller)
+
+## Proje yapısı
+
+```
+├── app/                    Çalıştırılabilir uygulama: modülleri birleştirir, ortak yapılandırma, mimari testler
+├── platform/shared-kernel/ Ortak, framework'süz yapı taşları (Money, DomainException)
+├── modules/                İş modülleri (aşama aşama eklenir)
+├── frontend/               React + TypeScript arayüzü
+├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
+├── docs/
+│   ├── gereksinimler.md    Alan gereksinimleri ve iş kuralları
+│   └── adr/                Mimari karar kayıtları
+└── compose.yaml            Yerel altyapı
+```
+
+## Yol haritası
+
+| Aşama | İçerik | Durum |
+|---|---|---|
+| 0 | İskelet, altyapı, CI, hata modeli, gözlemlenebilirlik | ✅ |
+| 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ⏳ |
+| 2 | catalog: marka, model, parça, işçilik, garanti kuralları | |
+| 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | |
+| 4 | service: araç, iş emri akışı, fotoğraf, distribütör onayı | |
+| 5 | warranty: başvuru, kısmi onay | |
+| 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
+| 7 | reporting | |
+| 8 | Performans, sertleştirme, son dokümantasyon | |
+
+## Belgeler
+
+- [Alan gereksinimleri ve iş kuralları](docs/gereksinimler.md)
+- [Mimari karar kayıtları (ADR)](docs/adr/README.md)

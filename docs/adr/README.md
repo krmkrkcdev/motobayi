@@ -1,0 +1,14 @@
+# Mimari Karar Kayıtları (ADR)
+
+Her önemli teknik karar bir ADR olarak yazılır: bağlam, karar, sonuçlar ve değerlendirilen alternatifler.
+Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işaretler.
+
+| No | Başlık | Durum |
+|---|---|---|
+| [0001](0001-moduler-monolit.md) | Modüler monolit | Kabul edildi |
+| [0002](0002-postgresql.md) | Veritabanı olarak PostgreSQL | Kabul edildi |
+| [0003](0003-hexagonal-ve-modul-sinirlari.md) | Hexagonal mimari ve ArchUnit ile korunan modül sınırları | Kabul edildi |
+| [0004](0004-java17-spring-boot-3.md) | Java 17 ve Spring Boot 3.5 | Yerini aldı (0007) |
+| [0005](0005-gozlemlenebilirlik.md) | OpenTelemetry + Grafana LGTM ile gözlemlenebilirlik | Kabul edildi |
+| [0006](0006-muhasebe-entegrasyonu.md) | Harici muhasebe aktarımı: adapter + simülatör + Resilience4j | Kabul edildi |
+| [0007](0007-java21-spring-boot-4.md) | Java 21 ve Spring Boot 4 | Kabul edildi |

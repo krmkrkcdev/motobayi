@@ -1,0 +1,96 @@
+# MotoBayi yerel geliştirme altyapısı.
+#   docker compose up -d        → tüm altyapı
+#   docker compose ps           → durum
+#   docker compose down -v      → her şeyi verisiyle sil
+#
+# Port kuralı: standart portun başına "1" eklenir (5432 → 15432). Aynı makinede çalışan
+# başka projelerle çakışmamak için.
+name: motobayi
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: motobayi
+      POSTGRES_USER: motobayi
+      POSTGRES_PASSWORD: motobayi
+    ports: ["15432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro   # keycloak veritabanını da açar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motobayi -d motobayi"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ["16379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  # Tek düğümlü Kafka, KRaft modunda (ZooKeeper yok). Üretimde en az 3 broker olur.
+  kafka:
+    image: apache/kafka:3.9.1
+    ports: ["19092:19092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      # İçeriden (diğer konteynerler) kafka:9092, dışarıdan (IDE'de çalışan uygulama) localhost:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"   # Topic'leri uygulama açıkça tanımlar
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      retries: 20
+
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    ports: ["18085:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: motobayi
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: motobayi
+      KC_DB_PASSWORD: motobayi
+      KC_HEALTH_ENABLED: "true"
+    ports: ["18180:8080"]
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Grafana LGTM: tek konteynerde OpenTelemetry Collector + Prometheus (metrik) + Tempo (iz)
+  # + Loki (log) + Grafana. Geliştirme için ideal; üretimde bunlar ayrı servisler olur.
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "13000:3000"   # Grafana arayüzü (admin/admin)
+      - "14317:4317"   # OTLP gRPC
+      - "14318:4318"   # OTLP HTTP
+    volumes:
+      - lgtm:/data
+
+volumes:
+  pgdata:
+  lgtm:
