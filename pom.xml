@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Kök POM iki iş yapar:
+      1) Spring Boot parent'ı miras alarak bağımlılık ve plugin sürümlerini tek yerden yönetir.
+      2) Aggregator olarak tüm alt modülleri tek komutla (./mvnw verify) derler ve test eder.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.motobayi</groupId>
+    <artifactId>motobayi-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>MotoBayi :: Parent</name>
+    <description>Motosiklet bayi ve distribütör yönetim platformu</description>
+
+    <modules>
+        <module>platform/shared-kernel</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring-modulith.version>2.2.0</spring-modulith.version>
+        <springdoc.version>3.3.0</springdoc.version>
+        <archunit.version>1.4.2</archunit.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
+        <!-- spring-boot:run sadece çalıştırılabilir modülde (app) çalışsın; diğerlerinde atlanır. -->
+        <spring-boot.run.skip>true</spring-boot.run.skip>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Kendi modüllerimiz: alt modüller sürüm yazmadan birbirine bağımlı olabilsin -->
+            <dependency>
+                <groupId>com.motobayi</groupId>
+                <artifactId>shared-kernel</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.modulith</groupId>
+                <artifactId>spring-modulith-bom</artifactId>
+                <version>${spring-modulith.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <!-- Dayanıklılık: Spring Boot 4 için ayrı artifact (ADR-0006) -->
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-spring-boot4</artifactId>
+                <version>${resilience4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!--
+                  Surefire: *Test sınıfları (hızlı birim testleri, Docker gerektirmez).
+                  Failsafe: *IT sınıfları (Testcontainers ile gerçek PostgreSQL/Kafka/Redis).
+                  "./mvnw test" sadece birim testleri, "./mvnw verify" ikisini birden çalıştırır.
+                -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>integration-test</goal>
+                                <goal>verify</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+            <!--
+              Yanlış JDK ile derlemeyi en başta, anlaşılır bir mesajla durdurur
+              (yoksa "invalid target release: 21" gibi dolaylı bir hata alınır).
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce-java</id>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>Java 21 gerekli. macOS: export JAVA_HOME=$(/usr/libexec/java_home -v 21)</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

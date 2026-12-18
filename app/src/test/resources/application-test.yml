@@ -1,0 +1,9 @@
+# Testlerde dışarıya telemetri gönderme (LGTM konteyneri ayakta olmayabilir).
+management:
+  tracing:
+    export:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
