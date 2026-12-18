@@ -1,0 +1,24 @@
+# Aşama belgeleri
+
+Proje küçük adımlarla ilerliyor. Her aşamanın sonunda testler geçer, kod `main`'e merge edilir ve
+burada bir belge yazılır. Belgeler aynı şablonu izler:
+
+1. **Amaç:** bu aşama hangi sorunu çözüyor?
+2. **Ne yapıldı:** modüller, tablolar, API'ler, ekranlar.
+3. **Kararlar:** neden böyle yapıldı? Ayrıntı ADR'lerde.
+4. **Testler:** neyi, nasıl kanıtlıyoruz?
+5. **Nasıl denenir:** hangi kullanıcıyla, hangi ekranda?
+6. **Bilinen sınırlar:** bilerek ertelenenler.
+7. **Öğrenilenler:** bu aşamanın kavramları.
+
+| Aşama | Belge | Merge |
+|---|---|---|
+| 0 | [İskelet ve altyapı](0-iskelet.md) | `1bb7f20` |
+| 1 | [Kimlik ve yetkilendirme](1-kimlik.md) | `856019f` |
+| 2 | [Katalog](2-katalog.md) | [#1](https://github.com/krmkrkcdev/motobayi/pull/1) |
+| 3 | [Stok](3-stok.md) | [#2](https://github.com/krmkrkcdev/motobayi/pull/2) |
+
+Tüm aşamalarda geçerli kurallar:
+- Şirkete ait kod ya da gerçek müşteri verisi yoktur. Veriler `tools/seed` altındaki üreticilerle sentetik olarak oluşturulur.
+- Hiçbir marka, model ya da fiyat koda gömülmez; hepsi veridir (parametrik yapı).
+- Uygulanmış bir migration değiştirilmez. Düzeltme yeni bir migration'dır.

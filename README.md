@@ -133,6 +133,7 @@ docker compose up -d keycloak
 ├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
 ├── docs/
 │   ├── gereksinimler.md    Alan gereksinimleri ve iş kuralları
+│   ├── asamalar/           Aşama belgeleri (her aşamanın özeti ve öğrenilenler)
 │   └── adr/                Mimari karar kayıtları
 └── compose.yaml            Yerel altyapı
 ```
@@ -155,3 +156,4 @@ docker compose up -d keycloak
 
 - [Alan gereksinimleri ve iş kuralları](docs/gereksinimler.md)
 - [Mimari karar kayıtları (ADR)](docs/adr/README.md)
+- [Aşama belgeleri: her aşamada ne yapıldı, neden, nasıl denenir](docs/asamalar/README.md)
