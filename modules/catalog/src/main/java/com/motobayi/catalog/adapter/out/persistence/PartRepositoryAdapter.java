@@ -87,6 +87,11 @@ class PartRepositoryAdapter implements PartRepository {
     }
 
     @Override
+    public List<Part> findAllById(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : parts.findAllById(ids).stream().map(PartEntity::toDomain).toList();
+    }
+
+    @Override
     public boolean codeExists(UUID distributorId, String code) {
         return parts.existsByDistributorIdAndCode(distributorId, code);
     }

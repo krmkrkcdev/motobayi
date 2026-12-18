@@ -10,6 +10,7 @@ public final class SeedUsers {
     public static final UUID KADIKOY_OWNER = UUID.fromString("a0000000-0000-4000-8000-000000000101");
     public static final UUID KADIKOY_TECHNICIAN = UUID.fromString("a0000000-0000-4000-8000-000000000103");
     public static final UUID EGE_ADMIN = UUID.fromString("a0000000-0000-4000-8000-000000000021");
+    public static final UUID KADIKOY_WAREHOUSE = UUID.fromString("a0000000-0000-4000-8000-000000000104");
     public static final UUID BORNOVA_OWNER = UUID.fromString("a0000000-0000-4000-8000-000000000201");
 
     public static final UUID ORG_ANADOLU = UUID.fromString("c0000000-0000-4000-8000-000000000011");

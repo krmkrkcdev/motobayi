@@ -27,6 +27,7 @@
         <module>platform/shared-kernel</module>
         <module>modules/identity</module>
         <module>modules/catalog</module>
+        <module>modules/inventory</module>
         <module>app</module>
     </modules>
 
@@ -57,6 +58,11 @@
             <dependency>
                 <groupId>com.motobayi</groupId>
                 <artifactId>catalog</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.motobayi</groupId>
+                <artifactId>inventory</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
