@@ -1,0 +1,220 @@
+{
+  "realm": "motobayi",
+  "enabled": true,
+  "displayName": "MotoBayi",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "tr",
+    "en"
+  ],
+  "defaultLocale": "tr",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 3600,
+  "clients": [
+    {
+      "clientId": "motobayi-web",
+      "name": "MotoBayi Web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:15173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:15173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:15173/*"
+      }
+    },
+    {
+      "clientId": "motobayi-backend",
+      "name": "MotoBayi Backend (Keycloak Admin API)",
+      "publicClient": false,
+      "secret": "motobayi-backend-dev-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "enabled": true,
+      "firstName": "Platform",
+      "lastName": "Yöneticisi",
+      "email": "admin@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000011",
+      "username": "anadolu.admin",
+      "enabled": true,
+      "firstName": "Ayşe",
+      "lastName": "Demir",
+      "email": "anadolu.admin@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000012",
+      "username": "anadolu.garanti",
+      "enabled": true,
+      "firstName": "Murat",
+      "lastName": "Kaya",
+      "email": "anadolu.garanti@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000021",
+      "username": "ege.admin",
+      "enabled": true,
+      "firstName": "Elif",
+      "lastName": "Şahin",
+      "email": "ege.admin@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000101",
+      "username": "kadikoy.sahip",
+      "enabled": true,
+      "firstName": "Hakan",
+      "lastName": "Yıldız",
+      "email": "kadikoy.sahip@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000102",
+      "username": "kadikoy.danisman",
+      "enabled": true,
+      "firstName": "Zeynep",
+      "lastName": "Arslan",
+      "email": "kadikoy.danisman@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000103",
+      "username": "kadikoy.teknisyen",
+      "enabled": true,
+      "firstName": "Emre",
+      "lastName": "Çelik",
+      "email": "kadikoy.teknisyen@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000104",
+      "username": "kadikoy.depo",
+      "enabled": true,
+      "firstName": "Burak",
+      "lastName": "Öztürk",
+      "email": "kadikoy.depo@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000105",
+      "username": "kadikoy.muhasebe",
+      "enabled": true,
+      "firstName": "Selin",
+      "lastName": "Aydın",
+      "email": "kadikoy.muhasebe@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000201",
+      "username": "bornova.sahip",
+      "enabled": true,
+      "firstName": "Can",
+      "lastName": "Koç",
+      "email": "bornova.sahip@motobayi.local",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "service-account-motobayi-backend",
+      "enabled": true,
+      "serviceAccountClientId": "motobayi-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
+    }
+  ]
+}

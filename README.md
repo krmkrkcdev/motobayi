@@ -61,7 +61,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 # 1) Altyapı: PostgreSQL, Redis, Kafka, Keycloak, Grafana LGTM
 docker compose up -d
 
-# 2) Backend (http://localhost:18080)
+# 2) Backend (http://localhost:18080), sentetik veriyle (dev profili)
 ./mvnw -pl app -am spring-boot:run
 
 # 3) Frontend (http://localhost:15173)
@@ -83,6 +83,31 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 | PostgreSQL | localhost:15432 | motobayi / motobayi |
 | Redis | localhost:16379 | |
 
+### Sentetik test kullanıcıları
+
+Tüm kullanıcıların şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`).
+
+| Kullanıcı | Organizasyon | Rol |
+|---|---|---|
+| `admin` | MotoBayi Platform | Platform Yöneticisi |
+| `anadolu.admin` | Anadolu Moto Dağıtım (distribütör) | Distribütör Yöneticisi |
+| `anadolu.garanti` | Anadolu Moto Dağıtım (distribütör) | Distribütör Garanti Uzmanı |
+| `ege.admin` | Ege Motor Distribütörlük (distribütör) | Distribütör Yöneticisi |
+| `kadikoy.sahip` | Kadıköy Motor (bayi) | Bayi Sahibi |
+| `kadikoy.danisman` | Kadıköy Motor (bayi) | Servis Danışmanı |
+| `kadikoy.teknisyen` | Kadıköy Motor (bayi) | Teknisyen |
+| `kadikoy.depo` | Kadıköy Motor (bayi) | Depo Sorumlusu |
+| `kadikoy.muhasebe` | Kadıköy Motor (bayi) | Muhasebe |
+| `bornova.sahip` | Bornova Moto (bayi) | Bayi Sahibi |
+
+Keycloak realm'i yalnızca ilk açılışta içe aktarılır. Realm dosyası değişirse:
+
+```bash
+docker compose rm -sf keycloak
+docker compose exec postgres psql -U motobayi -c "drop database keycloak" -c "create database keycloak owner motobayi"
+docker compose up -d keycloak
+```
+
 ## Testler
 
 ```bash
@@ -99,7 +124,8 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 ```
 ├── app/                    Çalıştırılabilir uygulama: modülleri birleştirir, ortak yapılandırma, mimari testler
 ├── platform/shared-kernel/ Ortak, framework'süz yapı taşları (Money, DomainException)
-├── modules/                İş modülleri (aşama aşama eklenir)
+├── modules/
+│   └── identity/           Organizasyon, kullanıcı, rol → sayfa yetkisi, Keycloak entegrasyonu
 ├── frontend/               React + TypeScript arayüzü
 ├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
 ├── docs/
@@ -113,8 +139,8 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 0 | İskelet, altyapı, CI, hata modeli, gözlemlenebilirlik | ✅ |
-| 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ⏳ |
-| 2 | catalog: marka, model, parça, işçilik, garanti kuralları | |
+| 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ✅ |
+| 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ⏳ |
 | 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | |
 | 4 | service: araç, iş emri akışı, fotoğraf, distribütör onayı | |
 | 5 | warranty: başvuru, kısmi onay | |
