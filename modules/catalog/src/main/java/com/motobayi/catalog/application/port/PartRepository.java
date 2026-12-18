@@ -17,6 +17,8 @@ public interface PartRepository {
 
     Optional<Part> findById(UUID id);
 
+    List<Part> findAllById(Collection<UUID> ids);
+
     boolean codeExists(UUID distributorId, String code);
 
     void save(Part part);

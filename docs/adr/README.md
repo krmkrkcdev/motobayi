@@ -14,3 +14,4 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0007](0007-java21-spring-boot-4.md) | Java 21 ve Spring Boot 4 | Kabul edildi |
 | [0008](0008-kimlik-ve-yetkilendirme.md) | Kimlik doğrulama, yetkilendirme ve kiracı kapsamı | Kabul edildi |
 | [0009](0009-katalog-modeli.md) | Katalog modeli: kiracı kapsamı, işçilik fiyatı, garanti kuralları | Kabul edildi |
+| [0010](0010-stok-modeli.md) | Stok modeli: defter, FIFO, satır kilidi, transfer | Kabul edildi |

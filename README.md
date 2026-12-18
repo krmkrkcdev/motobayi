@@ -25,7 +25,7 @@ flowchart LR
         reporting[reporting<br/>okuma modelleri]
     end
     API --> PG[(PostgreSQL)]
-    API --> R[(Redis<br/>cache, lock)]
+    API --> R[(Redis<br/>cache)]
     API <--> K[[Kafka<br/>outbox olayları]]
     K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
@@ -38,7 +38,7 @@ flowchart LR
 | Backend | Java 21 (sanal thread'ler), Spring Boot 4.2, Spring Data JPA / Hibernate 7, Maven (çok modüllü) ([ADR-0007](docs/adr/0007-java21-spring-boot-4.md)) |
 | Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
 | Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT |
-| Cache / kilit | Redis |
+| Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
 | Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
 | Dayanıklılık | Resilience4j ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md)) |
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
@@ -126,7 +126,8 @@ docker compose up -d keycloak
 ├── platform/shared-kernel/ Ortak, framework'süz yapı taşları (Money, DomainException)
 ├── modules/
 │   ├── identity/           Organizasyon, kullanıcı, rol → sayfa yetkisi, Keycloak entegrasyonu
-│   └── catalog/            Marka, model, parça, işçilik süresi ve ücreti, garanti kuralı, servis politikası
+│   ├── catalog/            Marka, model, parça, işçilik süresi ve ücreti, garanti kuralı, servis politikası
+│   └── inventory/          Depo, stok defteri, FIFO maliyet, rezervasyon, transfer, minimum stok
 ├── frontend/               React + TypeScript arayüzü
 ├── tools/seed/            Sentetik veri üreticileri (sabit tohumlu, tekrarlanabilir)
 ├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
@@ -143,7 +144,7 @@ docker compose up -d keycloak
 | 0 | İskelet, altyapı, CI, hata modeli, gözlemlenebilirlik | ✅ |
 | 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ✅ |
 | 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ✅ |
-| 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | |
+| 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | ✅ |
 | 4 | service: araç, iş emri akışı, fotoğraf, distribütör onayı | |
 | 5 | warranty: başvuru, kısmi onay | |
 | 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
