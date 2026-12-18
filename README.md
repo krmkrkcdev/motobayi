@@ -127,7 +127,8 @@ docker compose up -d keycloak
 ├── modules/
 │   ├── identity/           Organizasyon, kullanıcı, rol → sayfa yetkisi, Keycloak entegrasyonu
 │   ├── catalog/            Marka, model, parça, işçilik süresi ve ücreti, garanti kuralı, servis politikası
-│   └── inventory/          Depo, stok defteri, FIFO maliyet, rezervasyon, transfer, minimum stok
+│   ├── inventory/          Depo, stok defteri, FIFO maliyet, rezervasyon, transfer, minimum stok
+│   └── service/            Araç, müşteri, iş emri akışı, işçilik ve parça satırları, karma ödeme
 ├── frontend/               React + TypeScript arayüzü
 ├── tools/seed/            Sentetik veri üreticileri (sabit tohumlu, tekrarlanabilir)
 ├── infra/                  Docker Compose için yapılandırma (Keycloak realm, PostgreSQL init)
@@ -146,7 +147,8 @@ docker compose up -d keycloak
 | 1 | identity: Keycloak, kiracı izolasyonu, rol → sayfa admin ekranı | ✅ |
 | 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ✅ |
 | 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | ✅ |
-| 4 | service: araç, iş emri akışı, fotoğraf, distribütör onayı | |
+| 4a | service: araç, müşteri, iş emri akışı, karma ödeme, stok rezervasyonu | ✅ |
+| 4b | service: distribütör ön onayı, fotoğraf (MinIO), servis geçmişi | |
 | 5 | warranty: başvuru, kısmi onay | |
 | 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
 | 7 | reporting | |

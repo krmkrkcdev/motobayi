@@ -31,6 +31,7 @@ class PartCatalogApi implements PartCatalog {
     }
 
     private static PartSummary summary(Part p) {
-        return new PartSummary(p.id(), p.distributorId(), p.code(), p.name(), p.unit().name(), p.listPrice(), p.active());
+        return new PartSummary(p.id(), p.distributorId(), p.code(), p.name(), p.partGroupId(), p.unit().name(), p.listPrice(),
+                p.vatRate(), p.universal(), p.fitModelIds(), p.active());
     }
 }

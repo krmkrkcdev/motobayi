@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -22,10 +23,13 @@ class ReservationService implements StockReservations {
 
     private final ReservationRepository reservations;
     private final StockEngine engine;
+    private final com.motobayi.inventory.application.port.WarehouseRepository warehouses;
 
-    ReservationService(ReservationRepository reservations, StockEngine engine) {
+    ReservationService(ReservationRepository reservations, StockEngine engine,
+                       com.motobayi.inventory.application.port.WarehouseRepository warehouses) {
         this.reservations = reservations;
         this.engine = engine;
+        this.warehouses = warehouses;
     }
 
     @Override
@@ -37,6 +41,26 @@ class ReservationService implements StockReservations {
         Reservation reservation = Reservation.create(warehouseId, partId, quantity, referenceType, referenceId, engine.now());
         reservations.insert(reservation);
         return reservation.id();
+    }
+
+    @Override
+    @Transactional
+    public Optional<UUID> tryReserve(UUID warehouseId, UUID partId, int quantity, String referenceType, UUID referenceId) {
+        StockBalance balance = engine.lock(List.of(new Key(warehouseId, partId))).values().iterator().next();
+        if (quantity > balance.available()) {
+            return Optional.empty();
+        }
+        balance.reserve(quantity);
+        engine.save(balance);
+        Reservation reservation = Reservation.create(warehouseId, partId, quantity, referenceType, referenceId, engine.now());
+        reservations.insert(reservation);
+        return Optional.of(reservation.id());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> warehouseOwner(UUID warehouseId) {
+        return warehouses.findById(warehouseId).map(com.motobayi.inventory.domain.Warehouse::organizationId);
     }
 
     @Override

@@ -182,13 +182,13 @@ final class Dtos {
 
     // --- Politika ---
 
-    record PolicyDto(UUID distributorId, boolean preApprovalRequired, PhotoPolicy photoPolicy, long version) {
+    record PolicyDto(UUID distributorId, boolean preApprovalRequired, PhotoPolicy photoPolicy, BigDecimal laborVatRate, long version) {
         static PolicyDto of(DistributorPolicy p) {
-            return new PolicyDto(p.distributorId(), p.preApprovalRequired(), p.photoPolicy(), p.version());
+            return new PolicyDto(p.distributorId(), p.preApprovalRequired(), p.photoPolicy(), p.laborVatRate(), p.version());
         }
     }
 
-    record UpdatePolicyRequest(boolean preApprovalRequired, @NotNull PhotoPolicy photoPolicy, @NotNull Long version) {
+    record UpdatePolicyRequest(boolean preApprovalRequired, @NotNull PhotoPolicy photoPolicy, BigDecimal laborVatRate, @NotNull Long version) {
     }
 
     private Dtos() {

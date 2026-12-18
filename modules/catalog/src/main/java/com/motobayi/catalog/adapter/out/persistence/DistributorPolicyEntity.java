@@ -20,6 +20,7 @@ class DistributorPolicyEntity {
     private boolean preApprovalRequired;
     @Enumerated(EnumType.STRING)
     private PhotoPolicy photoPolicy;
+    private java.math.BigDecimal laborVatRate;
     @Version
     private Long version;
 
@@ -36,6 +37,7 @@ class DistributorPolicyEntity {
     void apply(DistributorPolicy p) {
         preApprovalRequired = p.preApprovalRequired();
         photoPolicy = p.photoPolicy();
+        laborVatRate = p.laborVatRate();
     }
 
     long version() {
@@ -43,6 +45,6 @@ class DistributorPolicyEntity {
     }
 
     DistributorPolicy toDomain() {
-        return new DistributorPolicy(distributorId, preApprovalRequired, photoPolicy, version());
+        return new DistributorPolicy(distributorId, preApprovalRequired, photoPolicy, laborVatRate, version());
     }
 }
