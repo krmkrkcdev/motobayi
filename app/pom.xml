@@ -37,6 +37,10 @@
             <groupId>com.motobayi</groupId>
             <artifactId>identity</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.motobayi</groupId>
+            <artifactId>catalog</artifactId>
+        </dependency>
 
         <!-- Web + doğrulama + yönetim uç noktaları -->
         <dependency>

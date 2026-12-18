@@ -9,6 +9,10 @@ import { AuthGate, OidcProvider } from './app/auth'
 import { RequirePage } from './app/RequirePage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { LaborPage } from './pages/catalog/LaborPage'
+import { ModelsPage } from './pages/catalog/ModelsPage'
+import { PartsPage } from './pages/catalog/PartsPage'
+import { WarrantyRulesPage } from './pages/catalog/WarrantyRulesPage'
 import { OrganizationsPage } from './pages/admin/OrganizationsPage'
 import { RolesPage } from './pages/admin/RolesPage'
 import { UsersPage } from './pages/admin/UsersPage'
@@ -23,15 +27,15 @@ const routes: { code: string; path: string; element: React.ReactNode }[] = [
   { code: 'ADMIN_ROLES', path: 'admin/roles', element: <RolesPage /> },
   { code: 'ADMIN_USERS', path: 'admin/users', element: <UsersPage /> },
   { code: 'ADMIN_ORGANIZATIONS', path: 'admin/organizations', element: <OrganizationsPage /> },
+  { code: 'CATALOG_PARTS', path: 'catalog/parts', element: <PartsPage /> },
+  { code: 'CATALOG_MODELS', path: 'catalog/models', element: <ModelsPage /> },
+  { code: 'CATALOG_LABOR', path: 'catalog/labor', element: <LaborPage /> },
+  { code: 'CATALOG_WARRANTY_RULES', path: 'catalog/warranty-rules', element: <WarrantyRulesPage /> },
   ...[
     ['SERVICE_WORK_ORDERS', 'service/work-orders', 'İş Emirleri'],
     ['WARRANTY_CLAIMS', 'warranty/claims', 'Garanti Başvuruları'],
     ['INVENTORY_STOCK', 'inventory/stock', 'Stok Durumu'],
     ['INVENTORY_TRANSFERS', 'inventory/transfers', 'Transferler'],
-    ['CATALOG_PARTS', 'catalog/parts', 'Yedek Parçalar'],
-    ['CATALOG_MODELS', 'catalog/models', 'Marka ve Modeller'],
-    ['CATALOG_LABOR', 'catalog/labor', 'İşçilik'],
-    ['CATALOG_WARRANTY_RULES', 'catalog/warranty-rules', 'Garanti Kuralları'],
     ['ACCOUNTING_ACCOUNTS', 'accounting/accounts', 'Cari Hesaplar'],
     ['ACCOUNTING_INVOICES', 'accounting/invoices', 'Faturalar'],
     ['ACCOUNTING_PAYMENTS', 'accounting/payments', 'Tahsilat ve Ödemeler'],
