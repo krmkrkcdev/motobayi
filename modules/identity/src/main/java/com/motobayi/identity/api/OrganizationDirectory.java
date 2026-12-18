@@ -12,4 +12,13 @@ public interface OrganizationDirectory {
     List<OrganizationRef> findAll(Collection<java.util.UUID> ids);
 
     List<OrganizationRef> distributors();
+
+    /**
+     * Organizasyonun çalıştığı distribütörler: bayi için bağlı distribütörleri, distribütör için kendisi.
+     * Ör. stok transferinde "iki taraf da bu parçanın distribütörünün ağında mı?" kontrolü için.
+     */
+    java.util.Set<java.util.UUID> distributorsOf(java.util.UUID organizationId);
+
+    /** Distribütöre bağlı bayiler. */
+    java.util.Set<java.util.UUID> dealersOf(java.util.UUID distributorId);
 }

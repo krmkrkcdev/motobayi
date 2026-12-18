@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -31,6 +32,27 @@ class OrganizationDirectoryService implements OrganizationDirectory {
     @Transactional(readOnly = true)
     public List<OrganizationRef> distributors() {
         return organizations.findAll(OrganizationType.DISTRIBUTOR).stream().map(OrganizationDirectoryService::ref).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> distributorsOf(UUID organizationId) {
+        return organizations.findById(organizationId)
+                .map(o -> switch (o.type()) {
+                    case DISTRIBUTOR -> Set.of(o.id());
+                    case DEALER -> Set.copyOf(organizations.linkedOrganizationIds(o));
+                    case PLATFORM -> Set.<UUID>of();
+                })
+                .orElse(Set.of());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> dealersOf(UUID distributorId) {
+        return organizations.findById(distributorId)
+                .filter(o -> o.type() == OrganizationType.DISTRIBUTOR)
+                .map(o -> Set.copyOf(organizations.linkedOrganizationIds(o)))
+                .orElse(Set.of());
     }
 
     private static OrganizationRef ref(Organization o) {
