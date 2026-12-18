@@ -17,6 +17,7 @@ burada bir belge yazılır. Belgeler aynı şablonu izler:
 | 1 | [Kimlik ve yetkilendirme](1-kimlik.md) | `856019f` |
 | 2 | [Katalog](2-katalog.md) | [#1](https://github.com/krmkrkcdev/motobayi/pull/1) |
 | 3 | [Stok](3-stok.md) | [#2](https://github.com/krmkrkcdev/motobayi/pull/2) |
+| 4a | [İş emri](4a-is-emri.md) | [#3](https://github.com/krmkrkcdev/motobayi/pull/3) |
 
 Tüm aşamalarda geçerli kurallar:
 - Şirkete ait kod ya da gerçek müşteri verisi yoktur. Veriler `tools/seed` altındaki üreticilerle sentetik olarak oluşturulur.
