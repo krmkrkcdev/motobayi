@@ -45,6 +45,10 @@
             <groupId>com.motobayi</groupId>
             <artifactId>inventory</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.motobayi</groupId>
+            <artifactId>service</artifactId>
+        </dependency>
 
         <!-- Web + doğrulama + yönetim uç noktaları -->
         <dependency>

@@ -25,11 +25,13 @@ public class PolicyService {
     }
 
     @Transactional
-    public DistributorPolicy update(CatalogScope scope, long expectedVersion, boolean preApprovalRequired, PhotoPolicy photoPolicy) {
+    public DistributorPolicy update(CatalogScope scope, long expectedVersion, boolean preApprovalRequired, PhotoPolicy photoPolicy,
+                                    java.math.BigDecimal laborVatRateOrNull) {
         UUID distributorId = scope.ownDistributorId();
         DistributorPolicy current = policies.find(distributorId).orElseGet(() -> storeDefault(distributorId));
         CatalogReferences.requireVersion("Servis politikası", distributorId.toString(), current.version(), expectedVersion);
-        policies.save(current.change(preApprovalRequired, photoPolicy));
+        policies.save(current.change(preApprovalRequired, photoPolicy,
+                laborVatRateOrNull == null ? current.laborVatRate() : laborVatRateOrNull));
         return policies.find(distributorId).orElseThrow();
     }
 
