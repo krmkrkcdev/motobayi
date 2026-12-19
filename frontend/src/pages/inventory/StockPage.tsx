@@ -30,7 +30,7 @@ export function StockPage() {
   const [receiving, setReceiving] = useState(false)
 
   return (
-    <Card
+    <Card className="page-card"
       title="Stok Durumu"
       extra={
         isDistributor && canEdit && ownWarehouse && (

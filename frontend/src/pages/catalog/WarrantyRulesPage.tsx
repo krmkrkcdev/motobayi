@@ -30,7 +30,7 @@ export function WarrantyRulesPage() {
   )
 
   return (
-    <Card title="Garanti Kuralları" extra={selector}>
+    <Card className="page-card" title="Garanti Kuralları" extra={selector}>
       <Tabs
         items={[
           {

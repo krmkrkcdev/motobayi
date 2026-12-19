@@ -37,7 +37,7 @@ export function AccountsPage() {
   })
 
   return (
-    <Card title="Cari Hesaplar" extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni cari</Button>}>
+    <Card className="page-card" title="Cari Hesaplar" extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni cari</Button>}>
       <Space wrap style={{ marginBottom: 16 }}>
         <Select<AccountKind> allowClear placeholder="Tüm cari türleri" style={{ width: 200 }} value={kind}
                              onChange={(v) => { setKind(v); setPage(0) }}

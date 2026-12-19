@@ -45,7 +45,7 @@ export function PartsPage() {
   }
 
   return (
-    <Card
+    <Card className="page-card"
       title="Yedek Parçalar"
       extra={editable && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Yeni parça</Button>}
     >
