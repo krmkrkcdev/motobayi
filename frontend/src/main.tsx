@@ -17,6 +17,8 @@ import { StockPage } from './pages/inventory/StockPage'
 import { TransfersPage } from './pages/inventory/TransfersPage'
 import { WorkOrderDetailPage } from './pages/service/WorkOrderDetailPage'
 import { WorkOrdersPage } from './pages/service/WorkOrdersPage'
+import { WarrantyClaimDetailPage } from './pages/warranty/WarrantyClaimDetailPage'
+import { WarrantyClaimsPage } from './pages/warranty/WarrantyClaimsPage'
 import { OrganizationsPage } from './pages/admin/OrganizationsPage'
 import { RolesPage } from './pages/admin/RolesPage'
 import { UsersPage } from './pages/admin/UsersPage'
@@ -39,8 +41,9 @@ const routes: { code: string; path: string; element: React.ReactNode }[] = [
   { code: 'INVENTORY_TRANSFERS', path: 'inventory/transfers', element: <TransfersPage /> },
   { code: 'SERVICE_WORK_ORDERS', path: 'service/work-orders', element: <WorkOrdersPage /> },
   { code: 'SERVICE_WORK_ORDERS', path: 'service/work-orders/:id', element: <WorkOrderDetailPage /> },
+  { code: 'WARRANTY_CLAIMS', path: 'warranty/claims', element: <WarrantyClaimsPage /> },
+  { code: 'WARRANTY_CLAIMS', path: 'warranty/claims/:id', element: <WarrantyClaimDetailPage /> },
   ...[
-    ['WARRANTY_CLAIMS', 'warranty/claims', 'Garanti Başvuruları'],
     ['ACCOUNTING_ACCOUNTS', 'accounting/accounts', 'Cari Hesaplar'],
     ['ACCOUNTING_INVOICES', 'accounting/invoices', 'Faturalar'],
     ['ACCOUNTING_PAYMENTS', 'accounting/payments', 'Tahsilat ve Ödemeler'],

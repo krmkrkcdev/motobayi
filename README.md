@@ -20,7 +20,7 @@ flowchart LR
         catalog[catalog<br/>marka, model, parça, işçilik, garanti kuralı]
         inventory[inventory<br/>depo, FIFO, rezervasyon, transfer]
         service[service<br/>araç, iş emri, ön onay, servis geçmişi]
-        warranty[warranty<br/>garanti başvurusu]
+        warranty[warranty<br/>garanti başvurusu, satır kararı]
         accounting[accounting<br/>cari, fatura, tahsilat]
         reporting[reporting<br/>okuma modelleri]
     end
@@ -29,6 +29,8 @@ flowchart LR
     API --> S3[(S3 uyumlu depo<br/>iş emri fotoğrafları)]
     UI -.imzalı adres.-> S3
     API <--> K[[Kafka<br/>outbox olayları]]
+    service -.iş emri tamamlandı.-> K
+    K -.taslak başvuru.-> warranty
     K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
 ```
@@ -39,7 +41,7 @@ flowchart LR
 |---|---|
 | Backend | Java 21 (sanal thread'ler), Spring Boot 4.2, Spring Data JPA / Hibernate 7, Maven (çok modüllü) ([ADR-0007](docs/adr/0007-java21-spring-boot-4.md)) |
 | Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
-| Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT |
+| Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT ([ADR-0013](docs/adr/0013-garanti-basvurusu-ve-olaylar.md)) |
 | Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
 | Dosya | S3 API (AWS SDK v2); yerelde SeaweedFS, imzalı kısa süreli adresler ([ADR-0012](docs/adr/0012-on-onay-fotograf-servis-gecmisi.md)) |
 | Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
@@ -153,7 +155,7 @@ docker compose up -d keycloak
 | 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | ✅ |
 | 4a | service: araç, müşteri, iş emri akışı, karma ödeme, stok rezervasyonu | ✅ |
 | 4b | service: distribütör ön onayı, fotoğraf (S3 uyumlu depo), servis geçmişi | ✅ |
-| 5 | warranty: başvuru, kısmi onay | |
+| 5 | warranty: olayla taslak başvuru (outbox + Kafka), satır bazında tam/kısmi onay, ek bilgi, başvuru süresi | ✅ |
 | 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
 | 7 | reporting | |
 | 8 | Performans, sertleştirme, son dokümantasyon | |

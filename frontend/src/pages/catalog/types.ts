@@ -117,5 +117,6 @@ export interface Policy {
   preApprovalRequired: boolean
   photoPolicy: PhotoPolicy
   laborVatRate: number
+  claimSubmissionDays: number
   version: number
 }

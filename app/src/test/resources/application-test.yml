@@ -11,3 +11,8 @@ management:
     metrics:
       export:
         enabled: false
+
+# Outbox aktarıcısı testlerde sık yoklasın: olay hızlı akar, testler kısa bekler.
+motobayi:
+  outbox:
+    poll-interval: 200ms

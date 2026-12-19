@@ -17,3 +17,4 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0010](0010-stok-modeli.md) | Stok modeli: defter, FIFO, satır kilidi, transfer | Kabul edildi |
 | [0011](0011-is-emri-modeli.md) | İş emri modeli: durum akışı, fiyat kopyası, karma ödeme, stok bağlantısı | Kabul edildi |
 | [0012](0012-on-onay-fotograf-servis-gecmisi.md) | Distribütör ön onayı, fotoğraf deposu ve servis geçmişi | Kabul edildi |
+| [0013](0013-garanti-basvurusu-ve-olaylar.md) | Garanti başvurusu ve modüller arası olaylar (outbox + Kafka) | Kabul edildi |
