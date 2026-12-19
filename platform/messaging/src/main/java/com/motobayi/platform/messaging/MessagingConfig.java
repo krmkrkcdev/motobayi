@@ -4,10 +4,13 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+import org.springframework.kafka.config.ContainerCustomizer;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.listener.CommonErrorHandler;
+import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -33,6 +36,20 @@ public class MessagingConfig {
         var recoverer = new DeadLetterPublishingRecoverer(kafka,
                 (record, ex) -> new TopicPartition(record.topic() + DEAD_LETTER_SUFFIX, record.partition()));
         return new DefaultErrorHandler(recoverer, backOff);
+    }
+
+    /**
+     * Kafka dinleyicileri normal (platform) thread'de çalışır; HTTP istekleri sanal thread'de kalır.
+     *
+     * <p>Kafka istemcisi {@code synchronized} blokların içindeyken log yazar. Java 21'de böyle bir blokta bekleyen sanal
+     * thread çekirdeğini bırakamaz; az çekirdekli makinede dinleyiciler açılıp kapanırken birbirini sonsuza kadar
+     * bekleyebilir (ADR-0017). Dinleyici sayısı az ve sabit olduğu için sanal
+     * thread burada zaten bir şey kazandırmıyordu.
+     */
+    @Bean
+    ContainerCustomizer<Object, Object, ConcurrentMessageListenerContainer<Object, Object>> platformThreadListeners() {
+        var executor = new SimpleAsyncTaskExecutor("kafka-");
+        return container -> container.getContainerProperties().setListenerTaskExecutor(executor);
     }
 
     /**
