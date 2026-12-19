@@ -7,10 +7,11 @@
 (() => {
   const PASSWORD = 'Test1234!'
 
-  // Her seviyeden bir örnek yeter; diğer demo kullanıcılar README'de.
+  // Ana akıştaki roller yeter; diğer demo kullanıcılar README'de.
   const USERS = [
     ['admin', 'Platform yöneticisi', 'Distribütör, bayi ve kullanıcı ekler'],
     ['anadolu.admin', 'Distribütör', 'Marka, parça ve stok girer, bayiye mal gönderir'],
+    ['anadolu.garanti', 'Garanti uzmanı', 'Bayilerin garanti başvurularını onaylar ya da reddeder'],
     ['kadikoy.sahip', 'Bayi sahibi', 'Servis, stok, cari ve faturaları yönetir'],
     ['kadikoy.teknisyen', 'Bayi teknisyeni', 'Yalnızca iş emirlerini ve parça kataloğunu görür'],
   ]
