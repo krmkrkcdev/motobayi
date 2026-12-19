@@ -97,7 +97,10 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 
 ### Sentetik test kullanıcıları
 
-Tüm kullanıcıların şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`).
+Giriş sayfası bu kullanıcıları açıklamalarıyla listeler: birine tıklamak o kullanıcıyla giriş yapar. Tüm kullanıcıların
+şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`). Liste Keycloak'ın yerel giriş
+temasındadır (`infra/keycloak-theme/`) ve yalnızca sayfa `localhost`'tan açıldığında görünür. Realm'e kullanıcı eklenirse
+`demo-users.js` içindeki listeye de eklenmelidir.
 
 | Kullanıcı | Organizasyon | Rol |
 |---|---|---|
@@ -118,6 +121,13 @@ Keycloak realm'i yalnızca ilk açılışta içe aktarılır. Realm dosyası de�
 docker compose rm -sf keycloak
 docker compose exec postgres psql -U motobayi -c "drop database keycloak" -c "create database keycloak owner motobayi"
 docker compose up -d keycloak
+```
+
+Giriş temasından önce kurulmuş bir ortamda veriyi silmeden temayı açmak için:
+
+```bash
+docker compose up -d keycloak   # tema klasörünü bağlar
+docker compose exec keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin --config /tmp/kc && /opt/keycloak/bin/kcadm.sh update realms/motobayi -s loginTheme=motobayi --config /tmp/kc; rm -f /tmp/kc'
 ```
 
 ## Testler

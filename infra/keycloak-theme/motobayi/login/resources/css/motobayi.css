@@ -1,0 +1,198 @@
+/* MotoBayi renkleri (docs/tasarim.md): koyu lacivert zemin, beyaz kart, tek vurgu rengi deniz mavisi. */
+:root {
+  --keycloak-card-top-color: #0369a1;
+  --pf-v5-global--primary-color--100: #0369a1;
+  --pf-v5-global--primary-color--200: #075985;
+  --pf-v5-global--active-color--100: #0369a1;
+}
+
+.login-pf body {
+  background: #0b1220;
+  min-height: 100%;
+  height: auto;
+}
+
+#kc-header-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  width: 40px;
+  height: 40px;
+  background: url('../img/logo.svg') center / contain no-repeat;
+}
+
+.pf-v5-c-login__main {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Liste eklenince: geniş ekranda form solda, kullanıcılar sağda; dar ekranda alt alta. */
+.has-demo-users .pf-v5-c-login {
+  padding-block: 2rem;
+}
+
+.has-demo-users .pf-v5-c-login__container {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem);
+  grid-template-areas: 'header' 'main' 'users';
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: start;
+  max-width: none;
+  padding-inline: 1rem;
+}
+
+.has-demo-users .pf-v5-c-login__header {
+  margin: 0;
+  padding: 0;
+}
+
+.has-demo-users .pf-v5-c-login__main {
+  margin: 0;
+}
+
+.demo-users {
+  grid-area: users;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+}
+
+.demo-users__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.demo-users__hint {
+  margin-top: 0.25rem;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.demo-users__password {
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: #e0f2fe;
+  color: #0f172a;
+  user-select: all;
+}
+
+.demo-users__groups {
+  display: grid;
+  gap: 1.1rem 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.demo-users__org {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.demo-users__note {
+  margin-left: 0.5rem;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.demo-users__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.demo-user {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+.demo-user:hover {
+  border-color: #0369a1;
+  background: #f0f9ff;
+}
+
+.demo-user:focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
+}
+
+.demo-user__role {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.demo-user__description {
+  color: #475569;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.demo-user__name {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  color: #0369a1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) {
+  .has-demo-users .pf-v5-c-login__container {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 50rem);
+    grid-template-areas: 'header header' 'main users';
+  }
+
+  /* Üç sütun: grup, kullanıcı sayısı kadar (en çok üç) sütun kaplar; küçük gruplar yan yana gelir. */
+  .demo-users__groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .demo-users__group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .demo-users__list {
+    flex: 1;
+  }
+
+  .demo-users__group--2 {
+    grid-column: span 2;
+  }
+
+  .demo-users__group--2 .demo-users__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .demo-users__group--3 {
+    grid-column: span 3;
+  }
+
+  .demo-users__group--3 .demo-users__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-user {
+    transition: none;
+  }
+}

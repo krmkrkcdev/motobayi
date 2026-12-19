@@ -2,6 +2,7 @@
   "realm": "motobayi",
   "enabled": true,
   "displayName": "MotoBayi",
+  "loginTheme": "motobayi",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
