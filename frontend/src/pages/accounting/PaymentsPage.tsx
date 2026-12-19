@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatDate, formatMoney } from '../catalog/shared'
 import { formatDateTime } from '../inventory/shared'
 import { PaymentModal } from './PaymentModal'
@@ -14,6 +15,7 @@ import type { Payment, PaymentDirection, PaymentMethod, PaymentSummary } from '.
 /** Tahsilat ve ödemeler. Kayıt değiştirilmez; yanlış kayıt ters yönlü yeni kayıtla düzeltilir. */
 export function PaymentsPage() {
   const me = useMe()
+  const pinned = usePinnedRight()
   const [search, setSearch] = useSearchParams()
   const opened = search.get('open')
   const platform = me.data?.organization.type === 'PLATFORM'
@@ -44,6 +46,7 @@ export function PaymentsPage() {
       <Table<PaymentSummary>
         rowKey="id"
         size="middle"
+        scroll={{ x: 930 }}
         loading={list.isFetching}
         dataSource={list.data?.content}
         onRow={(p) => ({ onClick: () => setSearch({ open: p.id }), style: { cursor: 'pointer' } })}
@@ -52,15 +55,15 @@ export function PaymentsPage() {
           onChange: (p, s) => { setPage(p - 1); setSize(s) },
         }}
         columns={[
-          { title: 'No', dataIndex: 'number', width: 170, render: (n: string) => <Typography.Text code>{n}</Typography.Text> },
+          { title: 'No', dataIndex: 'number', width: 145, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
           { title: 'Tarih', dataIndex: 'date', width: 110, render: formatDate },
           { title: 'Tür', dataIndex: 'direction', width: 110, render: (d: PaymentDirection) => <Tag color={DIRECTION[d].color}>{DIRECTION[d].label}</Tag> },
-          ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 170 }] : []),
-          { title: 'Cari', dataIndex: 'accountName', ellipsis: true },
+          ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 140 }] : []),
+          { title: 'Cari', dataIndex: 'accountName', width: 200 },
           { title: 'Yöntem', dataIndex: 'method', width: 130, render: (m: PaymentMethod) => METHOD[m] },
-          { title: 'Tutar', dataIndex: 'amount', width: 140, align: 'right' as const, render: formatMoney },
+          { title: 'Tutar', dataIndex: 'amount', fixed: pinned, width: 120, align: 'right' as const, render: formatMoney },
           {
-            title: 'Avans', width: 130, align: 'right' as const,
+            title: 'Avans', fixed: pinned, width: 120, align: 'right' as const,
             render: (_: unknown, p: PaymentSummary) => (p.amount - p.allocated > 0.004 ? <Tag color="gold">{formatMoney(p.amount - p.allocated)}</Tag> : ''),
           },
         ]}

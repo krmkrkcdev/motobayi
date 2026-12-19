@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatDate, formatMoney } from '../catalog/shared'
 import { InvoiceFormModal } from './InvoiceFormModal'
 import { INVOICE_STATUS, INVOICE_TYPE, PAYMENT_STATUS, SOURCE } from './labels'
@@ -22,6 +23,7 @@ const GROUPS: Record<string, InvoiceType[]> = {
 export function InvoicesPage() {
   const me = useMe()
   const navigate = useNavigate()
+  const pinned = usePinnedRight()
   const [search] = useSearchParams()
   const accountId = search.get('accountId')
   const platform = me.data?.organization.type === 'PLATFORM'
@@ -67,7 +69,7 @@ export function InvoicesPage() {
       <Table<InvoiceSummary>
         rowKey="id"
         size="middle"
-        scroll={{ x: 1250 }}
+        scroll={{ x: 930 }}
         loading={list.isFetching}
         dataSource={list.data?.content}
         onRow={(i) => ({ onClick: () => navigate(`/accounting/invoices/${i.id}`), style: { cursor: 'pointer' } })}
@@ -77,7 +79,7 @@ export function InvoicesPage() {
         }}
         columns={[
           {
-            title: 'No', dataIndex: 'number', width: 190,
+            title: 'No', dataIndex: 'number', width: 145,
             render: (n: string | undefined, i) => (
               <Space size={4}>
                 {n ? <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> : <Typography.Text type="secondary">taslak</Typography.Text>}
@@ -85,24 +87,27 @@ export function InvoicesPage() {
               </Space>
             ),
           },
-          { title: 'Tür', dataIndex: 'type', width: 120, render: (t: InvoiceType) => <Tag color={INVOICE_TYPE[t].color}>{INVOICE_TYPE[t].label}</Tag> },
-          { title: 'Tarih', dataIndex: 'issueDate', width: 110, render: formatDate },
-          ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 170 }] : []),
-          { title: 'Cari', dataIndex: 'counterpartyName', width: 240, ellipsis: true },
+          { title: 'Tür', dataIndex: 'type', width: 100, render: (t: InvoiceType) => <Tag color={INVOICE_TYPE[t].color}>{INVOICE_TYPE[t].label}</Tag> },
+          { title: 'Tarih', dataIndex: 'issueDate', width: 95, render: formatDate },
+          ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 140 }] : []),
           {
-            title: 'Kaynak', width: 210,
+            title: 'Cari', width: 165,
             render: (_: unknown, i: InvoiceSummary) => (
-              <Typography.Text type="secondary">{SOURCE[i.sourceType]}{i.sourceNumber ? ` · ${i.sourceNumber}` : ''}</Typography.Text>
+              <>
+                {i.counterpartyName}
+                <br />
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{SOURCE[i.sourceType]}{i.sourceNumber ? ` · ${i.sourceNumber}` : ''}</Typography.Text>
+              </>
             ),
           },
-          { title: 'Toplam', dataIndex: 'gross', width: 140, align: 'right' as const, render: formatMoney },
-          { title: 'Açık', dataIndex: 'open', width: 130, align: 'right' as const, render: (o: number, i: InvoiceSummary) => (i.status === 'ISSUED' && o > 0 ? formatMoney(o) : '') },
           {
-            title: 'Vade', dataIndex: 'dueDate', width: 120,
+            title: 'Vade', dataIndex: 'dueDate', width: 100,
             render: (d: string | undefined, i: InvoiceSummary) => (i.overdue ? <Tag color="red">{formatDate(d)}</Tag> : formatDate(d)),
           },
+          { title: 'Toplam', dataIndex: 'gross', fixed: pinned, width: 110, align: 'right' as const, render: formatMoney },
+          { title: 'Açık', dataIndex: 'open', fixed: pinned, width: 100, align: 'right' as const, render: (o: number, i: InvoiceSummary) => (i.status === 'ISSUED' && o > 0 ? formatMoney(o) : '') },
           {
-            title: 'Durum', fixed: 'right' as const, width: 150,
+            title: 'Durum', fixed: pinned, width: 115,
             render: (_: unknown, i: InvoiceSummary) => (i.status === 'DRAFT'
               ? <Tag>{INVOICE_STATUS.DRAFT.label}</Tag>
               : i.paymentStatus ? <Tag color={PAYMENT_STATUS[i.paymentStatus].color}>{PAYMENT_STATUS[i.paymentStatus].label}</Tag>

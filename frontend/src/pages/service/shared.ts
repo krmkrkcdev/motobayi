@@ -40,6 +40,10 @@ export function stepsOf(status: WorkOrderStatus, withDistributor: boolean): { ti
   return { titles, current: order.findIndex((s) => (Array.isArray(s) ? s.includes(status) : s === status)) }
 }
 
+/** Marka + model adı. Model adı zaten markayla başlıyorsa (Volta + "Volta V-E3") marka yinelenmez. */
+export const modelLabel = (brandName: string, name: string) =>
+  (name.startsWith(brandName.split(' ')[0]) ? name : `${brandName} ${name}`)
+
 export const formatKm = (km?: number | null) => (km == null ? '' : `${km.toLocaleString('tr-TR')} km`)
 
 export function useVehicleModels() {

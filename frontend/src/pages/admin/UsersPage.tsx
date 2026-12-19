@@ -72,6 +72,7 @@ export function UsersPage() {
       </Space>
       <Table<User>
         rowKey="id"
+        scroll={{ x: 'max-content' }}
         loading={users.isFetching}
         dataSource={users.data?.content}
         pagination={{

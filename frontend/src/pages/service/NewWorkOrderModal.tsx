@@ -8,7 +8,7 @@ import { api, ApiError, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
 import { formatDate } from '../catalog/shared'
 import { useWarehouses, warehouseOptions } from '../inventory/shared'
-import { formatKm, useVehicleModels } from './shared'
+import { formatKm, modelLabel, useVehicleModels } from './shared'
 import type { Customer, Vehicle, WorkOrder } from './types'
 
 /**
@@ -61,7 +61,7 @@ export function NewWorkOrderModal({ onClose, onCreated }: { onClose: () => void;
         <>
           <Descriptions size="small" bordered column={2} style={{ marginBottom: 16 }}
             items={[
-              { label: 'Araç', children: `${vehicle.model.brandName} ${vehicle.model.name}` },
+              { label: 'Araç', children: modelLabel(vehicle.model.brandName, vehicle.model.name) },
               { label: 'Plaka', children: vehicle.plate ?? '—' },
               { label: 'Garanti başlangıcı', children: formatDate(vehicle.warrantyStart) },
               { label: 'Son km', children: formatKm(vehicle.lastKm) },
@@ -103,7 +103,7 @@ function RegisterVehicle({ vin, onRegistered }: { vin: string; onRegistered: (v:
   const groups = new Map<string, { label: string; options: { value: string; label: string }[] }>()
   for (const m of models.data ?? []) {
     const g = groups.get(m.brandName) ?? { label: m.brandName, options: [] }
-    g.options.push({ value: m.id, label: `${m.brandName} ${m.name}` })
+    g.options.push({ value: m.id, label: modelLabel(m.brandName, m.name) })
     groups.set(m.brandName, g)
   }
   return (

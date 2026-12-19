@@ -8,8 +8,9 @@ import { Link } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatMoney } from '../catalog/shared'
-import { formatDateTime } from '../inventory/shared'
+import { formatDateMinute } from '../inventory/shared'
 import { CIRCUIT, EXPORT_STATUS, INVOICE_TYPE } from './labels'
 import type { ExportOverview, ExportRow, ExportStatus } from './types'
 
@@ -21,6 +22,7 @@ const seconds = (ms: number) => `${(ms / 1000).toLocaleString('tr-TR')} sn`
  */
 export function ExportsPage() {
   const me = useMe()
+  const pinned = usePinnedRight()
   const platform = me.data?.organization.type === 'PLATFORM'
   const canRetry = can(me.data, 'ACCOUNTING_EXPORTS', 'EDIT') && !platform
   const queryClient = useQueryClient()
@@ -94,7 +96,7 @@ export function ExportsPage() {
         <Table<ExportRow>
           rowKey="invoiceId"
           size="middle"
-          scroll={{ x: 1400 }}
+          scroll={{ x: 930 }}
           loading={list.isLoading}
           dataSource={list.data?.content}
           pagination={{
@@ -103,32 +105,34 @@ export function ExportsPage() {
           }}
           columns={[
             {
-              title: 'Fatura', dataIndex: 'invoiceNumber', width: 180,
+              title: 'Fatura', dataIndex: 'invoiceNumber', width: 135,
               render: (n: string, e) => <Link to={`/accounting/invoices/${e.invoiceId}`}><Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text></Link>,
             },
-            { title: 'Tür', dataIndex: 'invoiceType', width: 120, render: (t?: ExportRow['invoiceType']) => t && <Tag color={INVOICE_TYPE[t].color}>{INVOICE_TYPE[t].label}</Tag> },
-            ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 170 }] : []),
-            { title: 'Cari', dataIndex: 'counterpartyName', width: 220, ellipsis: true },
-            { title: 'Tutar', dataIndex: 'gross', width: 130, align: 'right' as const, render: formatMoney },
+            { title: 'Tür', dataIndex: 'invoiceType', width: 95, render: (t?: ExportRow['invoiceType']) => t && <Tag color={INVOICE_TYPE[t].color}>{INVOICE_TYPE[t].label}</Tag> },
+            ...(platform ? [{ title: 'Defter', dataIndex: 'ownerName', width: 140 }] : []),
+            { title: 'Cari', dataIndex: 'counterpartyName', width: 130, ellipsis: true },
+            { title: 'Deneme', dataIndex: 'attempts', width: 70, align: 'right' as const },
             {
-              title: 'Durum', fixed: 'right' as const, dataIndex: 'status', width: 130,
-              render: (s: ExportStatus) => <Tag color={EXPORT_STATUS[s].color}>{EXPORT_STATUS[s].label}</Tag>,
-            },
-            { title: 'Deneme', dataIndex: 'attempts', width: 80, align: 'right' as const },
-            {
-              title: 'Sonuç', width: 300, ellipsis: true,
+              title: 'Sonuç', width: 145, ellipsis: true,
               render: (_: unknown, e: ExportRow) => (e.status === 'EXPORTED'
                 ? <Typography.Text type="secondary">Dış kayıt no <Typography.Text code>{e.externalRef}</Typography.Text></Typography.Text>
                 : <Tooltip title={e.lastError}><Typography.Text type="danger">{e.lastError}</Typography.Text></Tooltip>),
             },
-            { title: 'Son işlem', dataIndex: 'updatedAt', width: 170, render: formatDateTime },
-            ...(canRetry ? [{
-              title: '', width: 130,
-              render: (_: unknown, e: ExportRow) => e.status === 'FAILED' && (
-                <Button size="small" icon={<ReloadOutlined />} loading={retry.isPending && retry.variables === e.invoiceId}
-                        onClick={() => retry.mutate(e.invoiceId)}>Yeniden dene</Button>
+            { title: 'Son işlem', dataIndex: 'updatedAt', width: 100, render: formatDateMinute },
+            { title: 'Tutar', dataIndex: 'gross', fixed: pinned, width: 115, align: 'right' as const, render: formatMoney },
+            {
+              title: 'Durum', fixed: pinned, dataIndex: 'status', width: 140,
+              // Yeniden deneme durumun altında: düğme, tablo kaysa da görünür.
+              render: (s: ExportStatus, e: ExportRow) => (
+                <Space direction="vertical" size={6}>
+                  <Tag color={EXPORT_STATUS[s].color}>{EXPORT_STATUS[s].label}</Tag>
+                  {canRetry && s === 'FAILED' && (
+                    <Button size="small" icon={<ReloadOutlined />} loading={retry.isPending && retry.variables === e.invoiceId}
+                            onClick={() => retry.mutate(e.invoiceId)}>Yeniden dene</Button>
+                  )}
+                </Space>
               ),
-            }] : []),
+            },
           ]}
         />
       </Card>
