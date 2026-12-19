@@ -185,6 +185,48 @@ class InventoryIT {
     }
 
     @Nested
+    class NewWarehouse {
+
+        @Test
+        void distributorOpensWarehouseAndReceivesIntoIt() {
+            Map<?, ?> wh = post(ANADOLU_ADMIN, "/api/v1/inventory/warehouses", Map.of("code", " test-depo ", "name", " Test deposu "), 201);
+            UUID id = UUID.fromString(wh.get("id").toString());
+            assertThat(wh.get("organizationId")).isEqualTo(ORG_ANADOLU.toString());
+            assertThat(wh.get("code")).isEqualTo("TEST-DEPO");
+            assertThat(wh.get("name")).isEqualTo("Test deposu");
+            assertThat(warehouse(ORG_ANADOLU, "TEST-DEPO")).isEqualTo(id);
+
+            UUID part = partId(firstInStock(ANADOLU_ADMIN, warehouse(ORG_ANADOLU, "MERKEZ"), 1));
+            as(ANADOLU_ADMIN).post().uri("/api/v1/inventory/receipts")
+                    .body(Map.of("warehouseId", id, "lines", List.of(Map.of("partId", part, "quantity", 4, "unitCost", "25.00"))))
+                    .exchange().expectStatus().isNoContent();
+            assertThat(onHand(ANADOLU_ADMIN, id, part)).isEqualTo(4);
+        }
+
+        /** Kod organizasyon içinde tekildir: aynı kodu başka bir organizasyon da kullanabilir. */
+        @Test
+        void codeIsUniquePerOrganization() {
+            Map<String, String> body = Map.of("code", "ORTAK-KOD", "name", "Şube");
+            post(BORNOVA_OWNER, "/api/v1/inventory/warehouses", body, 201);
+            post(EGE_ADMIN, "/api/v1/inventory/warehouses", body, 201);
+
+            as(BORNOVA_OWNER).post().uri("/api/v1/inventory/warehouses").body(body).exchange()
+                    .expectStatus().isEqualTo(422)
+                    .expectBody().jsonPath("$.code").isEqualTo("warehouse.code-taken");
+        }
+
+        @Test
+        void platformAndUsersWithoutStockEditCannotOpenWarehouse() {
+            Map<String, String> body = Map.of("code", "YETKISIZ", "name", "Yetkisiz");
+            as(PLATFORM_ADMIN).post().uri("/api/v1/inventory/warehouses").body(body).exchange()
+                    .expectStatus().isForbidden()
+                    .expectBody().jsonPath("$.code").isEqualTo("inventory.not-owner");
+            as(KADIKOY_TECHNICIAN).post().uri("/api/v1/inventory/warehouses").body(body).exchange()
+                    .expectStatus().isForbidden();
+        }
+    }
+
+    @Nested
     class ReceiptsAndMinimums {
 
         @Test

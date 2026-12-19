@@ -6,7 +6,7 @@ import { useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
 import { canEditCatalog, formatMoney, modelOptions, UNIT_LABELS, useBrands, useDistributorChoice, usePartGroups } from './shared'
-import type { Part, Unit } from './types'
+import type { Part, PartGroup, Unit } from './types'
 
 /**
  * Yedek parçalar. Arama sunucu tarafında yapılır (ad veya kod içinde geçen, Türkçe büyük/küçük harf duyarsız).
@@ -26,6 +26,7 @@ export function PartsPage() {
   const [modelId, setModelId] = useState<string>()
   const [onlyActive, setOnlyActive] = useState(true)
   const [editing, setEditing] = useState<Part | 'new'>()
+  const [addingGroup, setAddingGroup] = useState(false)
 
   const params = new URLSearchParams({ page: String(page), size: String(size) })
   if (q) params.set('q', q)
@@ -47,7 +48,12 @@ export function PartsPage() {
   return (
     <Card className="page-card"
       title="Yedek Parçalar"
-      extra={editable && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Yeni parça</Button>}
+      extra={editable && (
+        <Space>
+          <Button icon={<PlusOutlined />} onClick={() => setAddingGroup(true)}>Yeni grup</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Yeni parça</Button>
+        </Space>
+      )}
     >
       <Space style={{ marginBottom: 16 }} wrap>
         {selector}
@@ -119,6 +125,7 @@ export function PartsPage() {
           },
         ]}
       />
+      {addingGroup && <PartGroupModal onClose={() => setAddingGroup(false)} />}
       {editing && <PartModal part={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} />}
     </Card>
   )
@@ -134,6 +141,37 @@ interface PartForm {
   universal: boolean
   fitModelIds: string[]
   active: boolean
+}
+
+/** Parça grubu, parçaların sınıflandırıldığı başlıktır (ör. Fren, Filtre); distribütörün kataloğuna aittir. */
+function PartGroupModal({ onClose }: { onClose: () => void }) {
+  const [form] = Form.useForm<{ code: string; name: string }>()
+  const queryClient = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const save = useMutation({
+    mutationFn: (v: { code: string; name: string }) => api.post<PartGroup>('/api/v1/catalog/part-groups', v),
+    onSuccess: () => {
+      message.success('Parça grubu eklendi')
+      void queryClient.invalidateQueries({ queryKey: ['catalog', 'part-groups'] })
+      onClose()
+    },
+    onError: (e) => onError(e, form),
+  })
+  return (
+    <Modal open title="Yeni parça grubu" okText="Kaydet" cancelText="Vazgeç" confirmLoading={save.isPending}
+           onOk={() => form.submit()} onCancel={onClose}>
+      <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
+        <Form.Item name="code" label="Kod" extra="Örnek: AKSESUAR. Türkçe harf ve boşluk kullanılmaz, sonradan değişmez."
+                   rules={[{ required: true }, { pattern: /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/, message: '1-40 karakter: harf (Türkçe olmayan), rakam, nokta, - ve _' }]}>
+          <Input maxLength={40} />
+        </Form.Item>
+        <Form.Item name="name" label="Ad" rules={[{ required: true, whitespace: true }]}>
+          <Input maxLength={100} />
+        </Form.Item>
+      </Form>
+    </Modal>
+  )
 }
 
 function PartModal({ part, onClose }: { part?: Part; onClose: () => void }) {
@@ -193,7 +231,8 @@ function PartModal({ part, onClose }: { part?: Part; onClose: () => void }) {
         </Space.Compact>
         <Space.Compact block>
           <Form.Item name="partGroupId" label="Grup" rules={[{ required: true }]} style={{ width: '35%' }}>
-            <Select options={groups.data?.map((g) => ({ value: g.id, label: g.name }))} />
+            <Select options={groups.data?.map((g) => ({ value: g.id, label: g.name }))}
+                    notFoundContent="Önce “Yeni grup” ile bir parça grubu ekleyin" />
           </Form.Item>
           <Form.Item name="unit" label="Birim" style={{ width: '20%' }}>
             <Select options={Object.entries(UNIT_LABELS).map(([value, label]) => ({ value, label }))} />

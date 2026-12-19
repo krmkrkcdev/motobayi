@@ -151,6 +151,33 @@ class CatalogIT {
                     .expectStatus().isEqualTo(422)
                     .expectBody().jsonPath("$.code").isEqualTo("part.code-taken");
         }
+
+        @Test
+        void newPartGroupCanBeUsedByPartsOfItsDistributorOnly() {
+            Map<?, ?> group = as(ANADOLU_ADMIN).post().uri("/api/v1/catalog/part-groups")
+                    .body(Map.of("code", "test-grup", "name", "Test grubu")).exchange()
+                    .expectStatus().isCreated()
+                    .returnResult(Map.class).getResponseBody();
+            assertThat(group.get("code")).isEqualTo("TEST-GRUP");
+            assertThat(group.get("distributorId")).isEqualTo(ORG_ANADOLU.toString());
+            UUID id = groupId(ANADOLU_ADMIN, "TEST-GRUP");
+
+            as(ANADOLU_ADMIN).post().uri("/api/v1/catalog/parts")
+                    .body(partRequest("TEST-GRUP-001", id, List.of(), null, true)).exchange()
+                    .expectStatus().isCreated()
+                    .expectBody().jsonPath("$.partGroupName").isEqualTo("Test grubu");
+            as(EGE_ADMIN).post().uri("/api/v1/catalog/parts")
+                    .body(partRequest("TEST-GRUP-002", id, List.of(), null, true)).exchange()
+                    .expectStatus().isEqualTo(422);
+        }
+
+        @Test
+        void duplicatePartGroupCodeIsRejected() {
+            as(ANADOLU_ADMIN).post().uri("/api/v1/catalog/part-groups")
+                    .body(Map.of("code", "fren", "name", "Fren 2")).exchange()
+                    .expectStatus().isEqualTo(422)
+                    .expectBody().jsonPath("$.code").isEqualTo("part-group.code-taken");
+        }
     }
 
     @Nested

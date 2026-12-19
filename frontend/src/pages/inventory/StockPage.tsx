@@ -1,6 +1,6 @@
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Drawer, Empty, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
@@ -27,15 +27,22 @@ export function StockPage() {
   const isDistributor = me.data?.organization.type === 'DISTRIBUTOR'
   const canEdit = can(me.data, 'INVENTORY_STOCK', 'EDIT')
   const ownWarehouse = !!warehouse && warehouse.organizationId === ownId
+  // Platform depoları görür ama depo açmaz; backend aynı kuralı InventoryScope.requireOwner ile uygular.
+  const canCreate = canEdit && !!me.data && me.data.organization.type !== 'PLATFORM'
+  const hasOwn = list.some((w) => w.organizationId === ownId)
   const [receiving, setReceiving] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   return (
     <Card className="page-card"
       title="Stok Durumu"
       extra={
-        isDistributor && canEdit && ownWarehouse && (
-          <Button type="primary" icon={<InboxOutlined />} onClick={() => setReceiving(true)}>Mal kabul</Button>
-        )
+        <Space>
+          {canCreate && <Button icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni depo</Button>}
+          {isDistributor && canEdit && ownWarehouse && (
+            <Button type="primary" icon={<InboxOutlined />} onClick={() => setReceiving(true)}>Mal kabul</Button>
+          )}
+        </Space>
       }
     >
       <Tabs
@@ -43,8 +50,14 @@ export function StockPage() {
           {
             key: 'stock',
             label: 'Depo stoğu',
-            children: (
+            children: warehouses.isSuccess && list.length === 0 ? (
+              <Empty description={canCreate ? 'Henüz deponuz yok. Stok girebilmek için “Yeni depo” ile bir depo açın.' : 'Henüz depo yok'} />
+            ) : (
               <>
+                {canCreate && warehouses.isSuccess && !hasOwn && (
+                  <Alert style={{ marginBottom: 16 }} type="warning" showIcon
+                         title="Kendi deponuz yok. Stok girebilmek için “Yeni depo” ile bir depo açın." />
+                )}
                 <Space style={{ marginBottom: 16 }} wrap>
                   <Select
                     showSearch
@@ -64,7 +77,41 @@ export function StockPage() {
         ]}
       />
       {receiving && warehouse && <ReceiptModal warehouse={warehouse} onClose={() => setReceiving(false)} />}
+      {creating && <WarehouseModal onClose={() => setCreating(false)} onSaved={(w) => setChosen(w.id)} />}
     </Card>
+  )
+}
+
+/** Yeni depo, kullanıcının kendi organizasyonuna açılır ve kaydedilince listede seçili gelir. */
+function WarehouseModal({ onClose, onSaved }: { onClose: () => void; onSaved: (w: Warehouse) => void }) {
+  const [form] = Form.useForm<{ code: string; name: string }>()
+  const queryClient = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const save = useMutation({
+    mutationFn: (v: { code: string; name: string }) => api.post<Warehouse>('/api/v1/inventory/warehouses', v),
+    onSuccess: async (w) => {
+      message.success('Depo açıldı')
+      // Seçim, yeni depo listeye geldikten sonra yapılır; yoksa kutuda bir an depo adı yerine kimliği görünür.
+      await queryClient.invalidateQueries({ queryKey: ['inventory', 'warehouses'] })
+      onSaved(w)
+      onClose()
+    },
+    onError: (e) => onError(e, form),
+  })
+  return (
+    <Modal open title="Yeni depo" okText="Kaydet" cancelText="Vazgeç" confirmLoading={save.isPending}
+           onOk={() => form.submit()} onCancel={onClose}>
+      <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
+        <Form.Item name="code" label="Kod" extra="Örnek: SUBE-2. Türkçe harf ve boşluk kullanılmaz, sonradan değişmez."
+                   rules={[{ required: true }, { pattern: /^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/, message: '2-30 karakter: harf (Türkçe olmayan), rakam, - ve _' }]}>
+          <Input maxLength={30} />
+        </Form.Item>
+        <Form.Item name="name" label="Ad" rules={[{ required: true, whitespace: true }]}>
+          <Input maxLength={100} />
+        </Form.Item>
+      </Form>
+    </Modal>
   )
 }
 
