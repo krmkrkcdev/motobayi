@@ -14,7 +14,9 @@
 ### 1. Her organizasyonun kendi defteri; cari bu defterde bir hesap
 - `account` satırı bir sahibe (`owner_id`) aittir. Aynı müşteri iki bayide iki ayrı cari, aynı bayi iki distribütörde iki ayrı caridir.
 - Cari türleri: **müşteri**, **bayi**, **distribütör**, **tedarikçi**.
-  - Bayi/distribütör carisi **elle açılmaz**: ilk faturada organizasyon kaydından kendiliğinden açılır ve ona bağlıdır (`ref_id`). Adı ve vergi numarası kaynağından eşitlenir, ekranda düzenlenemez.
+  - Platformda kayıtlı bayi/distribütörün carisi organizasyona bağlıdır (`ref_id`): ilk faturada kendiliğinden açılır ya da kullanıcı onu listeden seçip önceden açar. Adı ve vergi numarası kaynağından eşitlenir, ekranda düzenlenemez. Listede yalnızca ortak distribütörün ağındakiler vardır (stok transferiyle aynı kural).
+  - Platformda kayıtlı olmayan bayi/distribütör adı yazılarak açılır; bağlı olmadığı için faturası aynalanmaz. Vergi numarası ağdaki kayıtlı bir organizasyona aitse reddedilir (`account.organization-registered`): aynı firmaya iki cari açılmasın.
+  - *Değişiklik (2026-12-19, kullanıcı kararı):* ilk sürümde bu iki tür hiç elle açılamıyordu. Kullanımda engel olduğu için kaldırıldı (`V0603`). Bilinen sınır: adıyla açılmış bir bayi sonradan platforma katılırsa iki cari olur; birleştirme yok.
   - Müşteri carisi iş emri faturasında servis modülündeki müşteri kaydından açılır (`service.api.CustomerDirectory`). Platform dışı müşteri ve tedarikçi elle açılır.
 - Bakiye saklanmaz, **defterden hesaplanır** (`ledger_entry`). Ekstre, pencere fonksiyonuyla yürüyen bakiye verir: `sum(debit - credit) over (order by date, created_at, id)`.
 

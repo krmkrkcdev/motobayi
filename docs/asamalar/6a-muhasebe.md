@@ -7,7 +7,7 @@
 
 ## Ne yapıldı
 - **Yeni modül `modules/accounting`** (hexagonal, JdbcClient):
-  - **Cari (`account`):** müşteri, bayi, distribütör, tedarikçi. Bayi/distribütör ve iş emri müşterisi carileri kendiliğinden açılır ve kaynağına bağlıdır.
+  - **Cari (`account`):** müşteri, bayi, distribütör, tedarikçi. Platformdaki bayi/distribütör ve iş emri müşterisi carileri kendiliğinden açılır ve kaynağına bağlıdır; dört tür de elle açılabilir (bayi/distribütörde önce platformdaki kayıt seçilir).
   - **Fatura (`invoice`, `invoice_line`):** satış, alış, satış iadesi, alış iadesi. Taslak → kesildi. Toplamlar satır bazında kuruşa yuvarlanır.
   - **Ayna fatura:** organizasyonlar arası satış kesilince karşı tarafın defterine aynı transaction'da alış olarak işlenir.
   - **İade:** satır ve miktar seçilerek, hemen kesilir; aynalıysa karşı tarafta da işlenir.
@@ -24,7 +24,7 @@
   - `service.api.CustomerDirectory`: müşteri adı ve iletişim bilgisi için okuma arayüzü.
   - `inventory`: `TransferEventPublisher` portu ve outbox adaptörü.
 - **REST:**
-  - `/api/v1/accounting/accounts`: liste (tür, metin, yalnızca bakiyesi olanlar), detay + ekstre, oluştur, düzenle.
+  - `/api/v1/accounting/accounts`: liste (tür, metin, yalnızca bakiyesi olanlar), detay + ekstre, oluştur, düzenle; `GET /organizations` ve `POST /organizations/{id}` ile kayıtlı bayi/distribütöre cari.
   - `/api/v1/accounting/invoices`: liste (tür, durum, ödeme durumu, cari, kaynak belge, metin, vadesi geçmiş), detay, taslak oluştur/düzenle/sil, `POST /{id}/issue`, `POST /{id}/returns`.
   - `/api/v1/accounting/payments`: liste, detay, `GET /open-invoices?accountId&direction`, kaydet.
 - **Ekranlar:**
@@ -52,7 +52,7 @@ Ayrıntılar [ADR-0014](../adr/0014-muhasebe-modeli.md)'de:
   - Aynı iş emri olayı farklı kimlikle tekrar → tek taslak.
   - Garanti kısmi onayı → bayide taslak (vade 30), distribütör göremez; kesince distribütörde ayna alış; bayi ve öteki distribütör aynayı göremez; distribütör yarısını öder (kısmen ödendi); tahsilatı alış faturasına dağıtmak 422; bayi bir satırı iade eder → distribütörde alış iadesi aynası, iki taraftaki eş faturanın iade tutarı ve satır iade miktarı güncellenir; aynı satırı yeniden iade 422.
   - Organizasyonlar arası transfer teslim alınır → gönderende satış taslağı (2 × 125,50 = 251,00), kesince alıcıda alış.
-  - Elle: tedarikçi carisi, bayi/distribütör carisi elle açılamaz (422), alış taslağı ve düzenleme, kesim, vade tarihi, faturadan fazla ödeme → avans ve cari bakiyesi.
+  - Elle: tedarikçi carisi, alış taslağı ve düzenleme, kesim, vade tarihi, faturadan fazla ödeme → avans ve cari bakiyesi.
   - Kapsam: başka bayi ve distribütör göremez (403), platform görür ama yazamaz (403), teknisyenin muhasebe yetkisi yok, taslak silinir.
   - Liste filtreleri ve kiracı süzmesi.
 - Önceki testlerin hepsi geçti (`TransferService` ve `OrganizationRef` değişiklikleri bir şey bozmadı). Toplam: 185 test (birim 88, mimari 7, entegrasyon 90).

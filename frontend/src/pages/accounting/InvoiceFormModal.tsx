@@ -68,7 +68,7 @@ export function InvoiceFormModal({ invoice, onClose, onSaved }: { invoice?: Invo
             </Col>
             <Col span={16}>
               <Form.Item name="accountId" label="Cari" rules={[{ required: true, message: 'Cari seçin' }]}>
-                <AccountSelect style={{ width: '100%' }} kinds={['CUSTOMER', 'SUPPLIER']} />
+                <AccountSelect style={{ width: '100%' }} manualOnly />
               </Form.Item>
             </Col>
           </Row>

@@ -6,7 +6,7 @@ import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { formatMoney } from '../catalog/shared'
 import { ACCOUNT_KIND, INVOICE_TYPE, PAYMENT_STATUS, SOURCE } from './labels'
-import type { AccountKind, AccountSummary, InvoiceSummary, SourceType } from './types'
+import type { AccountSummary, InvoiceSummary, SourceType } from './types'
 
 /** Cari bakiyesi: artı "karşı taraf bize borçlu" (borç bakiye), eksi "biz borçluyuz" (alacak bakiye). */
 export function Balance({ value }: { value: number }) {
@@ -27,11 +27,14 @@ export function SourceLink({ type, id, number }: { type: SourceType; id?: string
   return <>{SOURCE[type]} · {target ? <Link to={target}>{number}</Link> : number}</>
 }
 
-/** Kendi defterindeki carilerden arama ile seçim. */
-export function AccountSelect({ value, onChange, kinds, style }: {
+/**
+ * Kendi defterindeki carilerden arama ile seçim. `manualOnly`: platformdaki bayi ve distribütörler çıkmaz; onların faturası
+ * garanti ve transfer belgelerinden gelir, elle kesilirse karşı tarafın defterine de işlenirdi.
+ */
+export function AccountSelect({ value, onChange, manualOnly, style }: {
   value?: string
   onChange?: (id: string, account?: AccountSummary) => void
-  kinds?: AccountKind[]
+  manualOnly?: boolean
   style?: React.CSSProperties
 }) {
   const [q, setQ] = useState('')
@@ -39,7 +42,7 @@ export function AccountSelect({ value, onChange, kinds, style }: {
     queryKey: ['accounting', 'accounts', 'select', q],
     queryFn: () => api.get<PageResponse<AccountSummary>>(`/api/v1/accounting/accounts?size=50${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   })
-  const options = (accounts.data?.content ?? []).filter((a) => !kinds || kinds.includes(a.kind))
+  const options = (accounts.data?.content ?? []).filter((a) => !manualOnly || !a.linked || a.kind === 'CUSTOMER')
   return (
     <Select
       showSearch={{ filterOption: false, onSearch: setQ }}

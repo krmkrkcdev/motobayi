@@ -41,9 +41,12 @@ class PaymentAndAccountTest {
     }
 
     @Test
-    void organizationAccountsAreAutomaticAndLinkedOnesReadOnly() {
-        assertThatThrownBy(() -> Account.manual(UUID.randomUUID(), AccountKind.DEALER, "CR-1", "X", null, null, null, NOW))
-                .extracting(e -> ((DomainException) e).code()).isEqualTo("account.organization-auto");
+    void everyKindCanBeOpenedManuallyAndLinkedOnesAreReadOnly() {
+        for (AccountKind kind : AccountKind.values()) {
+            Account manual = Account.manual(UUID.randomUUID(), kind, "CR-1", "X", null, null, null, NOW);
+            assertThat(manual.refId()).isNull();   // bağlı değil: düzenlenebilir, faturası aynalanmaz
+            assertThat(manual.update("Y", null, null, null).name()).isEqualTo("Y");
+        }
         Account linked = Account.linked(UUID.randomUUID(), AccountKind.CUSTOMER, UUID.randomUUID(), "CR-2", "Ahmet  Demir", null,
                 null, null, NOW);
         assertThat(linked.name()).isEqualTo("Ahmet Demir");

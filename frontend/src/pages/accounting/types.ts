@@ -11,6 +11,8 @@ export interface AccountSummary {
   ownerId: string
   ownerName: string
   kind: AccountKind
+  /** Platformdaki bir organizasyona ya da iş emri müşterisine bağlı. */
+  linked: boolean
   code: string
   name: string
   taxNumber?: string
@@ -18,6 +20,14 @@ export interface AccountSummary {
   credit: number
   balance: number
   overdue: number
+}
+
+/** Cari açılabilecek, platformda kayıtlı bayi ya da distribütör; accountCode doluysa carisi zaten açık. */
+export interface Partner {
+  organizationId: string
+  kind: AccountKind
+  name: string
+  accountCode?: string
 }
 
 export interface StatementLine {
