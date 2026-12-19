@@ -47,6 +47,12 @@ class JdbcAccountRepository implements AccountRepository {
     }
 
     @Override
+    public List<Account> organizationAccounts(UUID ownerId) {
+        return jdbc.sql("select * from account where owner_id = :owner and kind in ('DEALER', 'DISTRIBUTOR') and ref_id is not null")
+                .param("owner", ownerId).query(MAPPER).list();
+    }
+
+    @Override
     public Account save(Account a) {
         int updated = jdbc.sql("""
                         update account set name = :name, tax_number = :tax, phone = :phone, email = :email, version = version + 1
@@ -108,7 +114,7 @@ class JdbcAccountRepository implements AccountRepository {
                         + " order by lower(a.name), a.code limit :limit offset :offset")
                 .params(params)
                 .query((rs, n) -> new Summary(uuid(rs, "id"), uuid(rs, "owner_id"), AccountKind.valueOf(rs.getString("kind")),
-                        rs.getString("code"), rs.getString("name"), rs.getString("tax_number"), money(rs, "debit"), money(rs, "credit"),
+                        rs.getObject("ref_id") != null, rs.getString("code"), rs.getString("name"), rs.getString("tax_number"), money(rs, "debit"), money(rs, "credit"),
                         money(rs, "debit").minus(money(rs, "credit")), money(rs, "overdue")))
                 .list();
         return new PageResult<>(rows, page.page(), page.size(), total);
