@@ -55,7 +55,7 @@ export function OrganizationsPage() {
               o.type === 'DEALER' && ids.map((id) => <Tag key={id} color="blue">{byId.get(id)?.name ?? '—'}</Tag>),
           },
           {
-            title: '',
+            title: '', fixed: 'right',
             render: (_, o) =>
               editable && o.type === 'DEALER' && (
                 <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(o)}>Distribütörler</Button>
