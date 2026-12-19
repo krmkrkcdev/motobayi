@@ -41,12 +41,12 @@ final class Dtos {
 
     // --- cari ---
 
-    record AccountSummaryDto(UUID id, UUID ownerId, String ownerName, AccountKind kind, String code, String name, String taxNumber,
-                             BigDecimal debit, BigDecimal credit, BigDecimal balance, BigDecimal overdue) {
+    record AccountSummaryDto(UUID id, UUID ownerId, String ownerName, AccountKind kind, boolean linked, String code, String name,
+                             String taxNumber, BigDecimal debit, BigDecimal credit, BigDecimal balance, BigDecimal overdue) {
         static AccountSummaryDto of(AccountService.Listed l) {
             var s = l.summary();
-            return new AccountSummaryDto(s.id(), s.ownerId(), l.ownerName(), s.kind(), s.code(), s.name(), s.taxNumber(),
-                    amount(s.debit()), amount(s.credit()), amount(s.balance()), amount(s.overdue()));
+            return new AccountSummaryDto(s.id(), s.ownerId(), l.ownerName(), s.kind(), s.linked(), s.code(), s.name(),
+                    s.taxNumber(), amount(s.debit()), amount(s.credit()), amount(s.balance()), amount(s.overdue()));
         }
     }
 
@@ -67,6 +67,14 @@ final class Dtos {
             return new AccountDto(a.id(), a.ownerId(), d.ownerName(), a.kind(), a.refId(), a.refId() != null, a.code(), a.name(),
                     a.taxNumber(), a.phone(), a.email(), a.createdAt(), a.version(), amount(d.debit()), amount(d.credit()),
                     amount(d.balance()), d.statement().stream().map(StatementLineDto::of).toList());
+        }
+    }
+
+    /** @param accountCode cari zaten açıksa kodu, değilse null */
+    record PartnerDto(UUID organizationId, AccountKind kind, String name, String accountCode) {
+        static PartnerDto of(AccountService.Partner p) {
+            return new PartnerDto(p.organization().id(), p.kind(), p.organization().name(),
+                    p.accountOrNull() == null ? null : p.accountOrNull().code());
         }
     }
 

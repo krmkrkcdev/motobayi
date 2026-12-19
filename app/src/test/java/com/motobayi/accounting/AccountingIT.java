@@ -220,8 +220,6 @@ class AccountingIT {
             Map<?, ?> supplier = post(KADIKOY_OWNER, "/api/v1/accounting/accounts", Map.of("kind", "SUPPLIER",
                     "name", "Yağcı Ticaret " + SERIAL.incrementAndGet(), "taxNumber", "1234567890"), 201);
             String accountId = supplier.get("id").toString();
-            as(KADIKOY_OWNER).post().uri("/api/v1/accounting/accounts").body(Map.of("kind", "DISTRIBUTOR", "name", "X")).exchange()
-                    .expectStatus().isEqualTo(422).expectBody().jsonPath("$.code").isEqualTo("account.organization-auto");
 
             Map<?, ?> draft = post(KADIKOY_OWNER, inv(""), Map.of("type", "PURCHASE", "accountId", accountId, "paymentTermDays", 15,
                     "lines", List.of(line("Motor yağı 10W40", 12, "180.00", 20), line("Nakliye", 1, "250.00", 20))), 201);
@@ -244,6 +242,49 @@ class AccountingIT {
             assertThat(dec(account, "balance")).isEqualByComparingTo("340");
             List<Map<?, ?>> open = list(KADIKOY_OWNER, "/api/v1/accounting/payments/open-invoices?accountId=" + accountId + "&direction=DISBURSEMENT");
             assertThat(open).isEmpty();
+        }
+
+        @Test
+        void unregisteredDealerAndDistributorAreOpenedByNameAndNotMirrored() {
+            for (String kind : List.of("DEALER", "DISTRIBUTOR")) {
+                Map<?, ?> account = post(ANADOLU_ADMIN, "/api/v1/accounting/accounts", Map.of("kind", kind,
+                        "name", "Platform Dışı " + SERIAL.incrementAndGet()), 201);
+                assertThat(account.get("kind")).isEqualTo(kind);
+                assertThat(account.get("linked")).isEqualTo(false);
+                Map<?, ?> draft = post(ANADOLU_ADMIN, inv(""), Map.of("type", "SALES", "accountId", account.get("id"),
+                        "paymentTermDays", 0, "lines", List.of(line("Kask", 1, "1000", 20))), 201);
+                Map<?, ?> sale = post(ANADOLU_ADMIN, inv("/" + draft.get("id") + "/issue"), Map.of("version", version(draft)), 200);
+                assertThat(sale.get("counterpartInvoiceId")).isNull();
+            }
+            // Vergi numarası ağdaki kayıtlı bayiye aitse ikinci, bağsız cari açılamaz.
+            String tax = jdbc.sql("select tax_number from organization where id = :id").param("id", ORG_KADIKOY).query(String.class).single();
+            as(ANADOLU_ADMIN).post().uri("/api/v1/accounting/accounts").body(Map.of("kind", "DEALER", "name", "X", "taxNumber", tax))
+                    .exchange().expectStatus().isEqualTo(422).expectBody().jsonPath("$.code").isEqualTo("account.organization-registered");
+        }
+
+        @Test
+        void registeredOrganizationIsOpenedFromTheNetworkOnce() {
+            // Kadıköy ile Çankaya'nın ortak distribütörü Anadolu: seed'de carileri yok. Platform ve teknisyen listeyi göremez.
+            String path = "/api/v1/accounting/accounts/organizations";
+            assertThat(list(KADIKOY_OWNER, path)).filteredOn(p -> p.get("organizationId").equals(ORG_CANKAYA.toString()))
+                    .singleElement().satisfies(p -> {
+                        assertThat(p.get("kind")).isEqualTo("DEALER");
+                        assertThat(p.get("accountCode")).isNull();
+                    });
+            assertThat(list(KADIKOY_OWNER, path)).noneMatch(p -> p.get("organizationId").equals(ORG_KADIKOY.toString()));
+            as(PLATFORM_ADMIN).get().uri(path).exchange().expectStatus().isForbidden();
+            as(KADIKOY_TECHNICIAN).get().uri(path).exchange().expectStatus().isForbidden();
+
+            Map<?, ?> account = post(KADIKOY_OWNER, path + "/" + ORG_CANKAYA, null, 201);
+            assertThat(account.get("linked")).isEqualTo(true);
+            assertThat(account.get("name")).isEqualTo("Çankaya Motor");
+            as(KADIKOY_OWNER).post().uri(path + "/" + ORG_CANKAYA).exchange()
+                    .expectStatus().isEqualTo(422).expectBody().jsonPath("$.code").isEqualTo("account.already-open");
+            assertThat(list(KADIKOY_OWNER, path)).filteredOn(p -> p.get("organizationId").equals(ORG_CANKAYA.toString()))
+                    .singleElement().satisfies(p -> assertThat(p.get("accountCode")).isEqualTo(account.get("code")));
+
+            // Çankaya'nın Ege ile bağı yok: ağ dışındaki organizasyon varlığı belli edilmeden reddedilir.
+            as(EGE_ADMIN).post().uri(path + "/" + ORG_CANKAYA).exchange().expectStatus().isNotFound();
         }
 
         @Test

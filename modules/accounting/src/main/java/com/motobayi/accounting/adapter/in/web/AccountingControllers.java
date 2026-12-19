@@ -72,6 +72,20 @@ final class AccountingControllers {
             return AccountDto.of(accounts.create(scope(currentUser.current()), r.kind(), r.name(), r.taxNumber(), r.phone(), r.email()));
         }
 
+        /** Yeni cari formu: platformda kayıtlı, cari açılabilecek bayi ve distribütörler. */
+        @GetMapping("/organizations")
+        @PreAuthorize("hasAuthority('ACCOUNTING_ACCOUNTS:EDIT')")
+        List<PartnerDto> organizations() {
+            return accounts.partners(scope(currentUser.current())).stream().map(PartnerDto::of).toList();
+        }
+
+        @PostMapping("/organizations/{organizationId}")
+        @ResponseStatus(HttpStatus.CREATED)
+        @PreAuthorize("hasAuthority('ACCOUNTING_ACCOUNTS:EDIT')")
+        AccountDto openForOrganization(@PathVariable UUID organizationId) {
+            return AccountDto.of(accounts.openForOrganization(scope(currentUser.current()), organizationId));
+        }
+
         @PutMapping("/{id}")
         @PreAuthorize("hasAuthority('ACCOUNTING_ACCOUNTS:EDIT')")
         AccountDto update(@PathVariable UUID id, @Valid @RequestBody UpdateAccountRequest r) {
