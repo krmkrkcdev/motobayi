@@ -63,7 +63,8 @@ class ArchitectureTest {
     static final ArchRule platformDependsOnNoBusinessModule = noClasses()
             .that().resideInAPackage("com.motobayi.platform..")
             .should().dependOnClassesThat().resideInAnyPackage("com.motobayi.identity..", "com.motobayi.catalog..",
-                    "com.motobayi.inventory..", "com.motobayi.service..", "com.motobayi.warranty..")
+                    "com.motobayi.inventory..", "com.motobayi.service..", "com.motobayi.warranty..",
+                    "com.motobayi.accounting..", "com.motobayi.reporting..")
             .because("altyapı iş kurallarından bağımsız kalmalı; aksi halde her iş modülü değişikliği altyapıyı da etkiler");
 
     /**
