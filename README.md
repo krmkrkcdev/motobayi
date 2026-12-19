@@ -30,7 +30,10 @@ flowchart LR
     UI -.imzalı adres.-> S3
     API <--> K[[Kafka<br/>outbox olayları]]
     service -.iş emri tamamlandı.-> K
+    warranty -.garanti kararı.-> K
+    inventory -.transfer teslim alındı.-> K
     K -.taslak başvuru.-> warranty
+    K -.fatura taslağı.-> accounting
     K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
 ```
@@ -41,7 +44,7 @@ flowchart LR
 |---|---|
 | Backend | Java 21 (sanal thread'ler), Spring Boot 4.2, Spring Data JPA / Hibernate 7, Maven (çok modüllü) ([ADR-0007](docs/adr/0007-java21-spring-boot-4.md)) |
 | Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
-| Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT ([ADR-0013](docs/adr/0013-garanti-basvurusu-ve-olaylar.md)) |
+| Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT ([ADR-0013](docs/adr/0013-garanti-basvurusu-ve-olaylar.md), [ADR-0014](docs/adr/0014-muhasebe-modeli.md)) |
 | Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
 | Dosya | S3 API (AWS SDK v2); yerelde SeaweedFS, imzalı kısa süreli adresler ([ADR-0012](docs/adr/0012-on-onay-fotograf-servis-gecmisi.md)) |
 | Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
@@ -156,7 +159,8 @@ docker compose up -d keycloak
 | 4a | service: araç, müşteri, iş emri akışı, karma ödeme, stok rezervasyonu | ✅ |
 | 4b | service: distribütör ön onayı, fotoğraf (S3 uyumlu depo), servis geçmişi | ✅ |
 | 5 | warranty: olayla taslak başvuru (outbox + Kafka), satır bazında tam/kısmi onay, ek bilgi, başvuru süresi | ✅ |
-| 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
+| 6a | accounting: cari, fatura (olaydan taslak), ayna fatura, iade, faturaya bağlı tahsilat/ödeme | ✅ |
+| 6b | accounting: harici muhasebe aktarımı (simülatör + Resilience4j) | |
 | 7 | reporting | |
 | 8 | Performans, sertleştirme, son dokümantasyon | |
 
