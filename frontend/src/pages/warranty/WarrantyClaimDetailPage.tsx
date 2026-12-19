@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, ApiError } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatDate, formatHours, formatMoney } from '../catalog/shared'
 import { formatDateTime } from '../inventory/shared'
 import { formatKm } from '../service/shared'
@@ -280,24 +281,30 @@ function CoverageTag({ line: l }: { line: ClaimLine }) {
 }
 
 function Lines({ claim: c }: { claim: Claim }) {
+  const pinned = usePinnedRight()
   return (
     <Table<ClaimLine>
       rowKey="id"
       size="small"
       pagination={false}
-      scroll={{ x: 1250 }}
+      scroll={{ x: 930 }}
       dataSource={c.lines}
       columns={[
-        { title: 'Tür', dataIndex: 'type', width: 90, render: (t: ClaimLine['type']) => (t === 'LABOR' ? <Tag color="cyan">İşçilik</Tag> : <Tag color="geekblue">Parça</Tag>) },
-        { title: 'Kod', dataIndex: 'code', width: 160, render: (code: string) => <Typography.Text code>{code}</Typography.Text> },
-        { title: 'Ad', dataIndex: 'name', width: 240 },
-        { title: 'Miktar', width: 90, align: 'right', render: (_, l) => (l.type === 'LABOR' ? formatHours(l.quantity) : l.quantity) },
-        { title: 'Birim fiyat', dataIndex: 'unitPrice', width: 110, align: 'right', render: formatMoney },
-        { title: 'Talep (KDV hariç)', dataIndex: 'claimedNet', width: 140, align: 'right', render: formatMoney },
-        { title: 'Garanti kuralı', width: 230, render: (_, l) => <CoverageTag line={l} /> },
-        { title: 'Karar', dataIndex: 'decision', width: 110, render: (d: LineDecision | null) => d && <Tag color={DECISION[d].color}>{DECISION[d].label}</Tag> },
-        { title: 'Onaylanan', dataIndex: 'approvedNet', width: 120, align: 'right', render: formatMoney },
-        { title: 'Gerekçe', dataIndex: 'decisionNote', width: 260 },
+        { title: 'Tür', dataIndex: 'type', width: 80, render: (t: ClaimLine['type']) => (t === 'LABOR' ? <Tag color="cyan">İşçilik</Tag> : <Tag color="geekblue">Parça</Tag>) },
+        { title: 'İşlem / parça ve garanti kuralı', width: 300, render: (_, l) => <LineLabel line={l} /> },
+        { title: 'Miktar', width: 80, align: 'right', render: (_, l) => (l.type === 'LABOR' ? formatHours(l.quantity) : l.quantity) },
+        { title: 'Birim fiyat', dataIndex: 'unitPrice', width: 95, align: 'right', render: formatMoney },
+        { title: 'Talep (KDV hariç)', dataIndex: 'claimedNet', width: 125, align: 'right', render: formatMoney },
+        {
+          title: 'Karar', dataIndex: 'decision', fixed: pinned, width: 145,
+          render: (d: LineDecision | null, l) => d && (
+            <>
+              <Tag color={DECISION[d].color}>{DECISION[d].label}</Tag>
+              {l.decisionNote && <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{l.decisionNote}</Typography.Text></div>}
+            </>
+          ),
+        },
+        { title: 'Onaylanan', dataIndex: 'approvedNet', fixed: pinned, width: 105, align: 'right', render: formatMoney },
       ]}
     />
   )

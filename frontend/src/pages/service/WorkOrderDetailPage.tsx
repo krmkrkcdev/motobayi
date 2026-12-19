@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, ApiError, http, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatDate, formatHours, formatMoney } from '../catalog/shared'
 import type { LaborOperation, Part } from '../catalog/types'
 import { formatDateTime } from '../inventory/shared'
@@ -253,37 +254,41 @@ function TextModal(p: {
 function Lines({ wo, editable }: { wo: WorkOrder; editable: boolean }) {
   const remove = useWorkOrderMutation(wo,
     (lineId: string) => http<WorkOrder>(`/api/v1/service/work-orders/${wo.id}/lines/${lineId}?version=${wo.version}`, { method: 'DELETE' }))
+  const pinned = usePinnedRight()
   const showCost = wo.lines.some((l) => l.cost != null)
   return (
     <Table<WorkOrderLine>
       rowKey="id"
       size="small"
       pagination={false}
-      scroll={{ x: 1250 }}
+      scroll={{ x: 900 }}
       dataSource={wo.lines}
       locale={{ emptyText: 'Henüz satır yok: işçilik ve parça ekleyin' }}
       columns={[
-        { title: 'Tür', dataIndex: 'type', width: 90, render: (t: WorkOrderLine['type']) => (t === 'LABOR' ? <Tag color="cyan">İşçilik</Tag> : <Tag color="geekblue">Parça</Tag>) },
-        { title: 'Kod', dataIndex: 'code', width: 170, render: (c: string) => <Typography.Text code>{c}</Typography.Text> },
-        { title: 'Ad', dataIndex: 'name', width: 300 },
-        { title: 'Miktar', width: 100, align: 'right', render: (_, l) => (l.type === 'LABOR' ? formatHours(l.quantity) : l.quantity) },
-        { title: 'Birim fiyat', dataIndex: 'unitPrice', width: 120, align: 'right', render: formatMoney },
-        { title: 'KDV', dataIndex: 'vatRate', width: 60, align: 'right', render: (r: number) => `%${r}` },
-        { title: 'Tutar', dataIndex: 'net', width: 120, align: 'right', render: formatMoney },
-        { title: 'Ödeyen', dataIndex: 'payer', width: 100, render: (p: Payer) => <Tag color={PAYER[p].color}>{PAYER[p].label}</Tag> },
+        { title: 'Tür', dataIndex: 'type', width: 80, render: (t: WorkOrderLine['type']) => (t === 'LABOR' ? <Tag color="cyan">İşçilik</Tag> : <Tag color="geekblue">Parça</Tag>) },
+        {
+          title: 'İşlem / parça', width: 225,
+          render: (_, l) => <>{l.name}<br /><Typography.Text code>{l.code}</Typography.Text></>,
+        },
+        { title: 'Ödeyen', dataIndex: 'payer', width: 85, render: (p: Payer) => <Tag color={PAYER[p].color}>{PAYER[p].label}</Tag> },
         {
           title: 'Stok',
-          width: 120,
+          width: 100,
           render: (_, l) => l.type === 'PART' && (l.cost != null ? <Tag color="green">Düşüldü</Tag>
             : l.reserved ? <Tag color="blue">Ayrıldı</Tag> : <Tag color="orange">Stokta yok</Tag>),
         },
-        ...(showCost ? [{ title: 'FIFO maliyeti', dataIndex: 'cost', width: 120, align: 'right' as const, render: formatMoney }] : []),
+        { title: 'Miktar', width: 85, align: 'right', render: (_, l) => (l.type === 'LABOR' ? formatHours(l.quantity) : l.quantity) },
+        { title: 'Birim fiyat', dataIndex: 'unitPrice', width: 100, align: 'right', render: formatMoney },
+        { title: 'KDV', dataIndex: 'vatRate', width: 55, align: 'right', render: (r: number) => `%${r}` },
+        ...(showCost ? [{ title: 'FIFO maliyeti', dataIndex: 'cost', width: 110, align: 'right' as const, render: formatMoney }] : []),
+        { title: 'Tutar', dataIndex: 'net', fixed: pinned, width: 105, align: 'right', render: formatMoney },
         ...(editable ? [{
-          title: '',
-          width: 50,
+          // Her genişlikte sabit: Sil düğmesi için tabloyu kaydırmak gerekmesin.
+          title: '', fixed: 'right' as const,
+          width: 75,
           render: (_: unknown, l: WorkOrderLine) => (
             <Popconfirm title="Satır silinsin mi? Parça rezervasyonu bırakılır." okText="Sil" cancelText="Vazgeç" onConfirm={() => remove.mutate(l.id)}>
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+              <Button type="text" size="small" danger icon={<DeleteOutlined />}>Sil</Button>
             </Popconfirm>
           ),
         }] : []),

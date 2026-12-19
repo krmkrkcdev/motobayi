@@ -101,7 +101,7 @@ export function UsersPage() {
             ),
           },
           {
-            title: '',
+            title: '', fixed: 'right',
             render: (_, u) => editable && <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(u)}>Roller</Button>,
           },
         ]}
