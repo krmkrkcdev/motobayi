@@ -41,7 +41,7 @@ export function LaborPage() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Card
+      <Card className="page-card"
         title="İşçilik operasyonları"
         extra={
           <Space wrap>

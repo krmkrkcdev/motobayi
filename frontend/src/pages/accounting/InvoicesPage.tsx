@@ -50,7 +50,7 @@ export function InvoicesPage() {
   const reset = () => setPage(0)
 
   return (
-    <Card title="Faturalar" extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni fatura</Button>}>
+    <Card className="page-card" title="Faturalar" extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni fatura</Button>}>
       <Space wrap style={{ marginBottom: 16 }}>
         <Segmented<string> value={group} onChange={(v) => { setGroup(v); reset() }}
                    options={[{ value: 'ALL', label: 'Tümü' }, { value: 'SALES', label: 'Satış' }, { value: 'PURCHASE', label: 'Alış' },
@@ -102,7 +102,7 @@ export function InvoicesPage() {
             render: (d: string | undefined, i: InvoiceSummary) => (i.overdue ? <Tag color="red">{formatDate(d)}</Tag> : formatDate(d)),
           },
           {
-            title: 'Durum', width: 150,
+            title: 'Durum', fixed: 'right' as const, width: 150,
             render: (_: unknown, i: InvoiceSummary) => (i.status === 'DRAFT'
               ? <Tag>{INVOICE_STATUS.DRAFT.label}</Tag>
               : i.paymentStatus ? <Tag color={PAYMENT_STATUS[i.paymentStatus].color}>{PAYMENT_STATUS[i.paymentStatus].label}</Tag>

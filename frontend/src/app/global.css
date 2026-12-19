@@ -1,0 +1,77 @@
+/* Uygulama geneli: Ant Design teması (theme.ts) dışında kalan küçük ama tutarlı ayarlar. */
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Rakamlar alt alta hizalansın: tablo, istatistik ve tutarlar "tabular" rakam kullanır. */
+.ant-table, .ant-statistic-content, .ant-descriptions, .num { font-variant-numeric: tabular-nums; }
+
+/* Klavye ile gezinirken odak görünür kalsın (fare tıklamasında değil). */
+:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+
+/* Kart: düz kenarlık yerine çok hafif gölge + ince çizgi; başlık çizgisi yumuşak. */
+.ant-card { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.05); }
+.ant-card .ant-card-head { border-bottom-color: #eef2f6; }
+.ant-card-head-title { font-weight: 650; }
+
+/* Tablo başlıkları küçük, harf aralıklı ve ikincil renkte: veri öne çıksın. */
+.ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Sayfa başlığı (PageHeader). */
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.page-header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #0f172a; }
+.page-header p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+
+/* KPI kartı: üstte ince vurgu çizgisi, sayı büyük. */
+.kpi-card { position: relative; overflow: hidden; height: 100%; }
+.kpi-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--kpi-accent, #0369a1); opacity: 0.85; }
+
+/* Hızlı erişim kutucukları (gösterge paneli). */
+.tile { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px;
+  background: #fff; color: inherit; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; height: 100%; }
+.tile:hover { border-color: #bae6fd; box-shadow: 0 6px 18px rgba(3, 105, 161, 0.07); }
+.tile-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tile-links a { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #0f172a;
+  transition: background .15s ease, color .15s ease; }
+.tile-links a:hover { background: #0369a1; color: #fff; }
+.tile-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+  background: #e0f2fe; color: #0369a1; font-size: 18px; }
+.tile-title { font-weight: 650; color: #0f172a; }
+.tile-desc { font-size: 12.5px; color: #64748b; margin-top: 2px; line-height: 1.45; }
+
+/* Yan menü marka alanı. */
+.brand { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.brand-name { color: #fff; font-weight: 750; font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand-sub { color: #7c8aa3; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+
+/* Hareketi azaltmak isteyen kullanıcı için geçişleri kapat. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Sayfanın ana kartı: başlığı sayfa başlığı gibi büyük, iç boşluğu ferah. */
+.page-card > .ant-card-head { min-height: 64px; padding-inline: 24px; }
+.page-card > .ant-card-head .ant-card-head-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.page-card > .ant-card-body { padding: 20px 24px 24px; }
+
+/* Belge numaraları (iş emri, fatura, başvuru): tek aralıklı, vurgu renginde, kutusuz. */
+.ant-table .ant-typography code, .ant-descriptions .ant-typography code {
+  background: transparent; border: 0; padding: 0; margin: 0;
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size: 12.5px; font-weight: 600; color: #0369a1;
+}
+
+/* Tıklanabilir satırlar: imleç ve yumuşak geçiş. */
+.ant-table-tbody > tr { transition: background-color .12s ease; }
+
+/* Etiketler biraz daha yumuşak köşeli ve yoğun. */
+.ant-tag { border-radius: 6px; font-weight: 500; }

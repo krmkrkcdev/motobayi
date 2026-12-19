@@ -34,7 +34,7 @@ export function WarrantyClaimsPage() {
   })
 
   return (
-    <Card title="Garanti Başvuruları">
+    <Card className="page-card" title="Garanti Başvuruları">
       <Space wrap style={{ marginBottom: 16 }}>
         <Select<ClaimStatus[]>
           mode="multiple"
@@ -82,7 +82,7 @@ export function WarrantyClaimsPage() {
             },
           },
           {
-            title: 'Durum',
+            title: 'Durum', fixed: 'right' as const,
             dataIndex: 'status',
             width: 160,
             render: (s: ClaimStatus) => <Tag color={CLAIM_STATUS[s].color}>{CLAIM_STATUS[s].label}</Tag>,

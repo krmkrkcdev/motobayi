@@ -39,7 +39,7 @@ export function ServiceTab() {
       <Col span={24}>
         <ChartCard title="Aylık iş emri ve teslim süresi" empty={r?.workOrders === 0}>
           <ResponsiveContainer>
-            <ComposedChart data={series} margin={{ right: 8 }}>
+            <ComposedChart data={series} margin={{ top: 12, right: 8 }}>
               <CartesianGrid vertical={false} stroke={COLORS.grid} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis yAxisId="n" allowDecimals={false} {...axisProps} />
