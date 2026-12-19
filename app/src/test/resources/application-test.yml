@@ -25,6 +25,9 @@ motobayi:
         error-rate: 0
         slow-rate: 0
         slow-latency: 1s
+  # Raporlar testte yalnızca açılışta ve elle yenilensin: testler "yenilemeden önce/sonra"yı kendisi gösterir.
+  reporting:
+    refresh-interval: PT1H
 
 # Dayanıklılık testleri saniyeler değil milisaniyeler sürsün.
 resilience4j:

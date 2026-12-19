@@ -22,7 +22,7 @@ flowchart LR
         service[service<br/>araç, iş emri, ön onay, servis geçmişi]
         warranty[warranty<br/>garanti başvurusu, satır kararı]
         accounting[accounting<br/>cari, fatura, tahsilat]
-        reporting[reporting<br/>okuma modelleri]
+        reporting[reporting<br/>raporlar, materialized view]
     end
     API --> PG[(PostgreSQL)]
     API --> R[(Redis<br/>cache)]
@@ -36,6 +36,7 @@ flowchart LR
     K -.fatura taslağı.-> accounting
     accounting -.fatura kesildi.-> K
     K --> EXP[Muhasebe aktarımı<br/>Resilience4j + simülatör]
+    PG -.okuma modelleri<br/>5 dk'da bir yenilenir.-> reporting
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
 ```
 
@@ -44,7 +45,7 @@ flowchart LR
 | Alan | Seçim |
 |---|---|
 | Backend | Java 21 (sanal thread'ler), Spring Boot 4.2, Spring Data JPA / Hibernate 7, Maven (çok modüllü) ([ADR-0007](docs/adr/0007-java21-spring-boot-4.md)) |
-| Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
+| Veritabanı | PostgreSQL 17, Flyway, rapor için materialized view ([ADR-0002](docs/adr/0002-postgresql.md), [ADR-0015](docs/adr/0015-raporlama-okuma-modelleri.md)) |
 | Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT ([ADR-0013](docs/adr/0013-garanti-basvurusu-ve-olaylar.md), [ADR-0014](docs/adr/0014-muhasebe-modeli.md)) |
 | Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
 | Dosya | S3 API (AWS SDK v2); yerelde SeaweedFS, imzalı kısa süreli adresler ([ADR-0012](docs/adr/0012-on-onay-fotograf-servis-gecmisi.md)) |
@@ -53,7 +54,7 @@ flowchart LR
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
 | Gözlemlenebilirlik | Micrometer, OpenTelemetry, Grafana LGTM ([ADR-0005](docs/adr/0005-gozlemlenebilirlik.md)) |
 | Test | JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit |
-| Frontend | React 19, TypeScript, Vite, Ant Design, TanStack Query |
+| Frontend | React 19, TypeScript, Vite, Ant Design, TanStack Query, Recharts |
 | CI | GitHub Actions |
 
 ## Hızlı başlangıç
@@ -162,7 +163,7 @@ docker compose up -d keycloak
 | 5 | warranty: olayla taslak başvuru (outbox + Kafka), satır bazında tam/kısmi onay, ek bilgi, başvuru süresi | ✅ |
 | 6a | accounting: cari, fatura (olaydan taslak), ayna fatura, iade, faturaya bağlı tahsilat/ödeme | ✅ |
 | 6b | accounting: harici muhasebe aktarımı (simülatör + Resilience4j: timeout, retry, circuit breaker) | ✅ |
-| 7 | reporting | |
+| 7 | reporting: açık iş emri, garanti onay oranı, FIFO stok değeri, kritik stok, ciro, servis verimliliği (materialized view + grafikler) | ✅ |
 | 8 | Performans, sertleştirme, son dokümantasyon | |
 
 ## Belgeler
