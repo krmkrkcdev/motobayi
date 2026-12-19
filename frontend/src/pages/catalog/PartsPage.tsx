@@ -119,7 +119,7 @@ export function PartsPage() {
               p.universal ? <Tag color="blue">Tüm modeller</Tag> : p.fitModels.map((m) => <Tag key={m.id}>{m.code}</Tag>),
           },
           {
-            title: '',
+            title: '', fixed: 'right',
             width: 60,
             render: (_, p) => editable && <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(p)} />,
           },
