@@ -35,7 +35,7 @@ class ArchitectureTest {
             .that().resideInAPackage("com.motobayi..domain..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "org.springframework..", "jakarta.persistence..", "org.hibernate..",
-                    "com.fasterxml.jackson..")
+                    "com.fasterxml.jackson..", "tools.jackson..")   // Jackson 3'ün paketi tools.jackson; ek açıklamaları eski pakette
             .because("domain modeli framework'ten bağımsız, saf Java ile test edilebilir olmalı")
             .allowEmptyShould(true);
 
