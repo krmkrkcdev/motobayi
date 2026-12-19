@@ -43,6 +43,7 @@
         <springdoc.version>3.3.0</springdoc.version>
         <archunit.version>1.4.2</archunit.version>
         <resilience4j.version>2.4.0</resilience4j.version>
+        <skipTests>false</skipTests>
         <awssdk.version>2.46.7</awssdk.version>
         <!-- spring-boot:run sadece çalıştırılabilir modülde (app) çalışsın; diğerlerinde atlanır. -->
         <spring-boot.run.skip>true</spring-boot.run.skip>
@@ -142,6 +143,11 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <!-- "-DskipTests" entegrasyon testlerini de atlasın (failsafe bunu kendiliğinden yapmıyordu:
+                             "./mvnw install -DskipTests" her seferinde tüm entegrasyon testlerini çalıştırıyordu). -->
+                        <skipTests>${skipTests}</skipTests>
+                    </configuration>
                     <executions>
                         <execution>
                             <goals>

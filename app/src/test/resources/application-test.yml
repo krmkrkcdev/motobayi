@@ -25,6 +25,10 @@ motobayi:
         error-rate: 0
         slow-rate: 0
         slow-latency: 1s
+  # İstek sınırı testlerde engel olmasın; sınırın kendisi ApiRateLimitFilterTest'te sınanır.
+  security:
+    rate-limit:
+      limit-for-period: 100000
   # Raporlar testte yalnızca açılışta ve elle yenilensin: testler "yenilemeden önce/sonra"yı kendisi gösterir.
   reporting:
     refresh-interval: PT1H

@@ -7,7 +7,7 @@ export function Kpi({ title, value, hint, tone }: { title: string; value: ReactN
   return (
     <Card size="small" className="kpi-card">
       <Statistic title={title} value={typeof value === 'number' ? value : undefined} formatter={() => value}
-        valueStyle={{ color: tone ? COLORS[tone] : undefined, fontWeight: 600 }} />
+        styles={{ content: { color: tone ? COLORS[tone] : undefined, fontWeight: 600 } }} />
       {hint && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{hint}</Typography.Text>}
     </Card>
   )
