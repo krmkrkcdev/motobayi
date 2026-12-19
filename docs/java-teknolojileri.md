@@ -325,6 +325,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Classpath["classpath:db/migration/*"]
+        direction LR
         P["platform V0001–V0003<br/>outbox, processed_event"]
         I["identity V01xx"]
         C["catalog V02xx"]
@@ -540,7 +541,7 @@ flowchart TB
     subgraph Entegrasyon["Entegrasyon (Failsafe, 106)"]
         I1["@SpringBootTest + gerçek HTTP"]
         I2["Testcontainers:<br/>PostgreSQL, Kafka, Redis, S3"]
-        I3["ApplicationIT, IdentityIT, CatalogIT,<br/>InventoryIT, WorkOrderIT, ApprovalAndPhotoIT,<br/>WarrantyClaimIT, AccountingIT, AccountingExportIT,<br/>ReportingIT, SecurityHardeningIT,<br/>MessagingRetentionIT"]
+        I3["ApplicationIT, IdentityIT, CatalogIT,<br/>InventoryIT, WorkOrderIT, ApprovalAndPhotoIT,<br/>WarrantyClaimIT, AccountingIT, AccountingExportIT,<br/>ReportingIT, SecurityHardeningIT,<br/>MessagingRetentionIT, ListenerThreadIT"]
     end
     Birim --> Mimari --> Entegrasyon
 ```
