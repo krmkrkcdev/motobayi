@@ -22,6 +22,11 @@ import { WarrantyClaimsPage } from './pages/warranty/WarrantyClaimsPage'
 import { OrganizationsPage } from './pages/admin/OrganizationsPage'
 import { RolesPage } from './pages/admin/RolesPage'
 import { UsersPage } from './pages/admin/UsersPage'
+import { AccountDetailPage } from './pages/accounting/AccountDetailPage'
+import { AccountsPage } from './pages/accounting/AccountsPage'
+import { InvoiceDetailPage } from './pages/accounting/InvoiceDetailPage'
+import { InvoicesPage } from './pages/accounting/InvoicesPage'
+import { PaymentsPage } from './pages/accounting/PaymentsPage'
 
 // Sunucu durumu (API verisi) React Query'de, ekran durumu bileşenlerde tutulur.
 const queryClient = new QueryClient({
@@ -43,12 +48,12 @@ const routes: { code: string; path: string; element: React.ReactNode }[] = [
   { code: 'SERVICE_WORK_ORDERS', path: 'service/work-orders/:id', element: <WorkOrderDetailPage /> },
   { code: 'WARRANTY_CLAIMS', path: 'warranty/claims', element: <WarrantyClaimsPage /> },
   { code: 'WARRANTY_CLAIMS', path: 'warranty/claims/:id', element: <WarrantyClaimDetailPage /> },
-  ...[
-    ['ACCOUNTING_ACCOUNTS', 'accounting/accounts', 'Cari Hesaplar'],
-    ['ACCOUNTING_INVOICES', 'accounting/invoices', 'Faturalar'],
-    ['ACCOUNTING_PAYMENTS', 'accounting/payments', 'Tahsilat ve Ödemeler'],
-    ['REPORTS', 'reports', 'Raporlar'],
-  ].map(([code, path, title]) => ({ code, path, element: <ComingSoonPage title={title} /> })),
+  { code: 'ACCOUNTING_ACCOUNTS', path: 'accounting/accounts', element: <AccountsPage /> },
+  { code: 'ACCOUNTING_ACCOUNTS', path: 'accounting/accounts/:id', element: <AccountDetailPage /> },
+  { code: 'ACCOUNTING_INVOICES', path: 'accounting/invoices', element: <InvoicesPage /> },
+  { code: 'ACCOUNTING_INVOICES', path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
+  { code: 'ACCOUNTING_PAYMENTS', path: 'accounting/payments', element: <PaymentsPage /> },
+  { code: 'REPORTS', path: 'reports', element: <ComingSoonPage title="Raporlar" /> },
 ]
 
 const router = createBrowserRouter([

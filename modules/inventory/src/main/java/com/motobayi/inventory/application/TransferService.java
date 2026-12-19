@@ -7,6 +7,7 @@ import com.motobayi.identity.api.OrganizationRef;
 import com.motobayi.inventory.application.InventoryViews.TransferView;
 import com.motobayi.inventory.application.StockEngine.Ref;
 import com.motobayi.inventory.application.port.StockStore.Key;
+import com.motobayi.inventory.application.port.TransferEventPublisher;
 import com.motobayi.inventory.application.port.TransferRepository;
 import com.motobayi.inventory.domain.CostLayer;
 import com.motobayi.inventory.domain.InventoryScope;
@@ -55,15 +56,17 @@ public class TransferService {
     private final StockEngine engine;
     private final PartCatalog parts;
     private final OrganizationDirectory organizations;
+    private final TransferEventPublisher events;
     private final Clock clock;
 
     public TransferService(TransferRepository transfers, WarehouseService warehouses, StockEngine engine, PartCatalog parts,
-                           OrganizationDirectory organizations, Clock clock) {
+                           OrganizationDirectory organizations, TransferEventPublisher events, Clock clock) {
         this.transfers = transfers;
         this.warehouses = warehouses;
         this.engine = engine;
         this.parts = parts;
         this.organizations = organizations;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -117,7 +120,7 @@ public class TransferService {
         return view(transfer);
     }
 
-    /** Alıcı teslim alır: mal, satır fiyatı maliyetiyle yeni lot olarak alıcı depoya girer. */
+    /** Alıcı teslim alır: mal, satır fiyatı maliyetiyle yeni lot olarak alıcı depoya girer; "teslim alındı" olayı yayınlanır. */
     @Transactional
     public TransferView receive(InventoryScope scope, UUID transferId, UUID userId) {
         Transfer transfer = transfers.findByIdForUpdate(transferId).orElseThrow(() -> new NotFoundException("transfer", transferId));
@@ -129,6 +132,8 @@ public class TransferService {
             engine.receive(balances.get(new Key(to, line.partId())), line.quantity(), line.unitPrice(), MovementType.TRANSFER_IN, ref);
         }
         transfers.updateStatus(transfer);
+        // Satış gerçekleşti: olay aynı transaction'da outbox'a yazılır, muhasebe gönderen için fatura taslağı hazırlar.
+        events.received(transfer, parts.findAll(transfer.lines().stream().map(TransferLine::partId).toList()));
         return view(transfers.findById(transferId).orElseThrow());
     }
 
