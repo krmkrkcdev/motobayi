@@ -80,6 +80,19 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # S3 uyumlu dosya deposu (iş emri fotoğrafları). MinIO'nun resmi imajları artık herkese açık olmadığı için
+  # SeaweedFS; uygulama yalnızca S3 protokolünü bilir, depo değiştirmek ayar işidir (ADR-0012).
+  # Yalnızca S3 portu dışarı açılır: SeaweedFS'in kimliksiz yönetim ve WebDAV arayüzleri konteyner içinde kalır.
+  objectstore:
+    image: chrislusf/seaweedfs:4.58
+    command: ["mini", "-dir=/data", "-bucket=motobayi-photos"]
+    environment:
+      AWS_ACCESS_KEY_ID: motobayi             # yalnızca yerel geliştirme anahtarı
+      AWS_SECRET_ACCESS_KEY: motobayi-dev-secret
+    ports: ["18333:8333"]
+    volumes:
+      - objectstore:/data
+
   # Grafana LGTM: tek konteynerde OpenTelemetry Collector + Prometheus (metrik) + Tempo (iz)
   # + Loki (log) + Grafana. Geliştirme için ideal; üretimde bunlar ayrı servisler olur.
   lgtm:
@@ -94,3 +107,4 @@ services:
 volumes:
   pgdata:
   lgtm:
+  objectstore:

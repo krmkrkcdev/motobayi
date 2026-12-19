@@ -12,7 +12,9 @@ import { useApiError } from '../../shared/ui/useApiError'
 import { formatDate, formatHours, formatMoney } from '../catalog/shared'
 import type { LaborOperation, Part } from '../catalog/types'
 import { formatDateTime } from '../inventory/shared'
-import { formatKm, PAYER, STATUS, stepOf } from './shared'
+import { PhotosCard } from './PhotosCard'
+import { ServiceHistoryCard } from './ServiceHistoryCard'
+import { formatKm, PAYER, STATUS, stepsOf } from './shared'
 import type { Payer, WorkOrder, WorkOrderAction, WorkOrderLine } from './types'
 
 /** İş emri detayı: durum akışı, satırlar (işçilik + parça), ödeyene göre toplamlar. */
@@ -34,6 +36,9 @@ export function WorkOrderDetailPage() {
   const w = wo.data
   const editable = me.data?.organization.id === w.dealerId && can(me.data, 'SERVICE_WORK_ORDERS', 'EDIT')
   const linesEditable = editable && (w.status === 'RECEIVED' || w.status === 'DIAGNOSIS')
+  // Ön onay kararını yalnızca markanın distribütörü verir.
+  const reviewer = me.data?.organization.id === w.vehicle.model.distributorId && can(me.data, 'SERVICE_WORK_ORDERS', 'APPROVE')
+  const steps = stepsOf(w.status, w.needsDistributorApproval || w.status === 'AWAITING_DISTRIBUTOR_APPROVAL')
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -45,21 +50,14 @@ export function WorkOrderDetailPage() {
             <Tag color={STATUS[w.status].color}>{STATUS[w.status].label}</Tag>
           </Space>
         }
-        extra={editable && <Actions wo={w} />}
+        extra={editable ? <Actions wo={w} /> : reviewer && w.status === 'AWAITING_DISTRIBUTOR_APPROVAL' && <ReviewActions wo={w} />}
       >
         {w.status === 'CANCELLED' ? (
           <Alert type="warning" showIcon title="İş emri iptal edildi" description={w.cancelReason} style={{ marginBottom: 16 }} />
         ) : (
-          <Steps size="small" style={{ marginBottom: 24 }} current={stepOf(w.status)}
-                 items={[
-                   { title: 'Kabul' },
-                   { title: 'Teşhis' },
-                   { title: 'Müşteri onayı' },
-                   { title: w.status === 'WAITING_PARTS' ? 'Parça bekliyor' : 'İşlem' },
-                   { title: 'Tamamlandı' },
-                   { title: 'Teslim' },
-                 ]} />
+          <Steps size="small" style={{ marginBottom: 24 }} current={steps.current} items={steps.titles.map((title) => ({ title }))} />
         )}
+        <ReviewNotice wo={w} />
         <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 3 }}
           items={[
             { label: 'Araç', children: `${w.vehicle.model.brandName} ${w.vehicle.model.name}` },
@@ -81,13 +79,17 @@ export function WorkOrderDetailPage() {
       <Card title="Satırlar">
         {editable && !linesEditable && w.status !== 'COMPLETED' && w.status !== 'DELIVERED' && w.status !== 'CANCELLED' && (
           <Alert type="info" showIcon style={{ marginBottom: 16 }}
-                 title="Müşteriye fiyat bildirildiği için satırlar kilitli. Değişiklik için “Revize et” ile teşhise dönün; müşteri onayı yeniden alınır." />
+                 title="Onaya gönderildiği için satırlar kilitli. Değişiklik için “Revize et” ile teşhise dönün; müşteri onayı yeniden alınır." />
         )}
         <Lines wo={w} editable={linesEditable} />
         {linesEditable && <AddLine wo={w} />}
       </Card>
 
+      <PhotosCard wo={w} editable={editable} />
+
       <Totals wo={w} />
+
+      <ServiceHistoryCard vehicleId={w.vehicle.id} currentWorkOrderId={w.id} />
     </Space>
   )
 }
@@ -113,7 +115,7 @@ function useWorkOrderMutation<V>(wo: WorkOrder, fn: (v: V) => Promise<WorkOrder>
 }
 
 const TEXT_ACTIONS: Partial<Record<WorkOrderAction, { title: string; label: string; placeholder: string; ok: string }>> = {
-  'request-approval': { title: 'Müşteri onayına gönder', label: 'Teşhis', placeholder: 'Ör. Ön balatalar sınırda, disk çizik', ok: 'Onaya gönder' },
+  'request-approval': { title: 'Onaya gönder', label: 'Teşhis', placeholder: 'Ör. Ön balatalar sınırda, disk çizik', ok: 'Onaya gönder' },
   'customer-approval': { title: 'Müşteri onayını kaydet', label: 'Onaylayan ve kanal', placeholder: 'Ör. Ahmet Bey, telefonla', ok: 'Onaylandı' },
   cancel: { title: 'İş emrini iptal et', label: 'İptal nedeni', placeholder: 'Ör. Müşteri fiyatı onaylamadı', ok: 'İptal et' },
 }
@@ -132,7 +134,7 @@ function Actions({ wo }: { wo: WorkOrder }) {
   )
   const buttons = [
     s === 'RECEIVED' && button('start-diagnosis', 'Teşhise başla', true),
-    s === 'DIAGNOSIS' && button('request-approval', 'Müşteri onayına gönder', true),
+    s === 'DIAGNOSIS' && button('request-approval', wo.needsDistributorApproval ? 'Distribütör onayına gönder' : 'Müşteri onayına gönder', true),
     s === 'AWAITING_CUSTOMER_APPROVAL' && button('customer-approval', 'Müşteri onayladı', true),
     s === 'WAITING_PARTS' && button('check-parts', 'Parça stoğunu kontrol et', true),
     s === 'IN_PROGRESS' && (
@@ -142,8 +144,8 @@ function Actions({ wo }: { wo: WorkOrder }) {
       </Popconfirm>
     ),
     s === 'COMPLETED' && button('deliver', 'Müşteriye teslim et', true),
-    ['AWAITING_CUSTOMER_APPROVAL', 'WAITING_PARTS', 'IN_PROGRESS'].includes(s) && button('revise', 'Revize et'),
-    ['RECEIVED', 'DIAGNOSIS', 'AWAITING_CUSTOMER_APPROVAL', 'WAITING_PARTS', 'IN_PROGRESS'].includes(s) && (
+    ['AWAITING_DISTRIBUTOR_APPROVAL', 'AWAITING_CUSTOMER_APPROVAL', 'WAITING_PARTS', 'IN_PROGRESS'].includes(s) && button('revise', 'Revize et'),
+    ['RECEIVED', 'DIAGNOSIS', 'AWAITING_DISTRIBUTOR_APPROVAL', 'AWAITING_CUSTOMER_APPROVAL', 'WAITING_PARTS', 'IN_PROGRESS'].includes(s) && (
       <Button key="cancel" danger onClick={() => run('cancel')}>İptal et</Button>
     ),
   ].filter(Boolean)
@@ -161,16 +163,56 @@ function Actions({ wo }: { wo: WorkOrder }) {
   )
 }
 
+/** Distribütörün son kararı: onay ya da red gerekçesi. Yeni gönderimde temizlenir. */
+function ReviewNotice({ wo }: { wo: WorkOrder }) {
+  const r = wo.distributorReview
+  if (!r || wo.status === 'CANCELLED') return null
+  const who = `${r.reviewerName ?? 'Distribütör'} · ${formatDateTime(r.at)}`
+  return r.approved ? (
+    <Alert type="success" showIcon style={{ marginBottom: 16 }} title={`Distribütör onayladı (${who})`} description={r.note} />
+  ) : (
+    <Alert type="error" showIcon style={{ marginBottom: 16 }} title={`Distribütör reddetti (${who})`}
+           description={<>Gerekçe: {r.note}<br />Teşhisi ya da satırları düzeltip yeniden onaya gönderin.</>} />
+  )
+}
+
+/** Distribütör ön onayı: onayda not isteğe bağlı, redde gerekçe zorunlu (bayi neyi düzelteceğini bilmeli). */
+function ReviewActions({ wo }: { wo: WorkOrder }) {
+  const [deciding, setDeciding] = useState<'approve' | 'reject'>()
+  const review = useWorkOrderMutation(wo,
+    ({ approved, note }: { approved: boolean; note?: string }) =>
+      api.post<WorkOrder>(`/api/v1/service/work-orders/${wo.id}/distributor-review`, { version: wo.version, approved, note }),
+    (w) => (w.status === 'DIAGNOSIS' ? 'Reddedildi; iş emri teşhise döndü' : 'Onaylandı; müşteri onayına geçti'))
+  return (
+    <>
+      <Space>
+        <Button type="primary" onClick={() => setDeciding('approve')}>Onayla</Button>
+        <Button danger onClick={() => setDeciding('reject')}>Reddet</Button>
+      </Space>
+      {deciding && (
+        <TextModal
+          title={deciding === 'approve' ? 'Garanti ön onayı' : 'Ön onayı reddet'}
+          label={deciding === 'approve' ? 'Not' : 'Red gerekçesi'}
+          placeholder={deciding === 'approve' ? 'İsteğe bağlı' : 'Ör. Fotoğrafta hasar görünmüyor; yakın çekim ekleyin'}
+          ok={deciding === 'approve' ? 'Onayla' : 'Reddet'} danger={deciding === 'reject'} required={deciding === 'reject'}
+          initial="" loading={review.isPending} onCancel={() => setDeciding(undefined)}
+          onOk={(note) => review.mutate({ approved: deciding === 'approve', note: note || undefined },
+            { onSuccess: () => setDeciding(undefined) })} />
+      )}
+    </>
+  )
+}
+
 function TextModal(p: {
   title: string; label: string; placeholder: string; ok: string; danger: boolean; initial: string; loading: boolean
-  onOk: (text: string) => void; onCancel: () => void
+  required?: boolean; onOk: (text: string) => void; onCancel: () => void
 }) {
   const [form] = Form.useForm<{ text: string }>()
   return (
     <Modal open title={p.title} okText={p.ok} cancelText="Vazgeç" okButtonProps={{ danger: p.danger }} confirmLoading={p.loading}
            onOk={() => form.submit()} onCancel={p.onCancel}>
       <Form form={form} layout="vertical" initialValues={{ text: p.initial }} onFinish={(v) => p.onOk(v.text)}>
-        <Form.Item name="text" label={p.label} rules={[{ required: true, whitespace: true, message: `${p.label} gerekli` }]}>
+        <Form.Item name="text" label={p.label} rules={[{ required: p.required ?? true, whitespace: true, message: `${p.label} gerekli` }]}>
           <Input.TextArea rows={3} maxLength={2000} placeholder={p.placeholder} autoFocus />
         </Form.Item>
       </Form>

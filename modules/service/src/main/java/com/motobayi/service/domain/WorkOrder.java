@@ -25,9 +25,11 @@ public class WorkOrder {
     private final UUID warehouseId;
     private final int km;
     private final String complaint;
+    private final ServiceRules rules;
     private String diagnosis;
     private WorkOrderStatus status;
     private final List<WorkOrderLine> lines;
+    private DistributorReview distributorReview;
     private String customerApprovedBy;
     private Instant customerApprovedAt;
     private String cancelReason;
@@ -37,8 +39,9 @@ public class WorkOrder {
     private final long version;
 
     public WorkOrder(UUID id, String number, UUID dealerId, UUID distributorId, UUID vehicleId, UUID customerId,
-                     UUID warehouseId, int km, String complaint, String diagnosis, WorkOrderStatus status,
-                     List<WorkOrderLine> lines, String customerApprovedBy, Instant customerApprovedAt, String cancelReason,
+                     UUID warehouseId, int km, String complaint, ServiceRules rules, String diagnosis, WorkOrderStatus status,
+                     List<WorkOrderLine> lines, DistributorReview distributorReview, String customerApprovedBy,
+                     Instant customerApprovedAt, String cancelReason,
                      Instant createdAt, UUID createdBy, Instant closedAt, long version) {
         this.id = Objects.requireNonNull(id);
         this.number = number;
@@ -49,9 +52,11 @@ public class WorkOrder {
         this.warehouseId = warehouseId;
         this.km = km;
         this.complaint = complaint;
+        this.rules = Objects.requireNonNull(rules);
         this.diagnosis = diagnosis;
         this.status = status;
         this.lines = new ArrayList<>(lines);
+        this.distributorReview = distributorReview;
         this.customerApprovedBy = customerApprovedBy;
         this.customerApprovedAt = customerApprovedAt;
         this.cancelReason = cancelReason;
@@ -62,12 +67,13 @@ public class WorkOrder {
     }
 
     public static WorkOrder open(String number, UUID dealerId, Vehicle vehicle, UUID customerId, UUID warehouseId,
-                                 String complaint, UUID userId, Instant now) {
+                                 String complaint, ServiceRules rules, UUID userId, Instant now) {
         if (complaint == null || complaint.isBlank()) {
             throw new DomainException("work-order.complaint-required", "Müşteri şikâyeti / talebi zorunlu");
         }
         return new WorkOrder(UUID.randomUUID(), number, dealerId, vehicle.distributorId(), vehicle.id(), customerId, warehouseId,
-                vehicle.lastKm(), complaint.trim(), null, WorkOrderStatus.RECEIVED, List.of(), null, null, null, now, userId, null, 0);
+                vehicle.lastKm(), complaint.trim(), rules, null, WorkOrderStatus.RECEIVED, List.of(), null, null, null, null, now,
+                userId, null, 0);
     }
 
     // --- satırlar ---
@@ -104,17 +110,67 @@ public class WorkOrder {
         status = WorkOrderStatus.DIAGNOSIS;
     }
 
-    /** Teşhis yazıldı, satırlar hazır: müşteriye fiyat verilir. */
-    public void requestCustomerApproval(String diagnosisText) {
+    /**
+     * Teşhis yazıldı, satırlar hazır: onaya gönderilir. Politika ön onay istiyorsa ve garanti satırı varsa önce
+     * distribütöre (parasını o ödeyecek), yoksa doğrudan müşteriye gider.
+     *
+     * @param photoCount iş emrindeki fotoğraf sayısı (fotoğraflar ayrı saklanır; kural için sayısı yeter)
+     */
+    public void requestApproval(String diagnosisText, int photoCount) {
         requireStatus(WorkOrderStatus.DIAGNOSIS);
         if (lines.isEmpty()) {
-            throw new DomainException("work-order.no-lines", "Müşteri onayı için en az bir satır olmalı");
+            throw new DomainException("work-order.no-lines", "Onaya göndermek için en az bir satır olmalı");
         }
         if (diagnosisText == null || diagnosisText.isBlank()) {
             throw new DomainException("work-order.diagnosis-required", "Teşhis açıklaması zorunlu");
         }
+        if (rules.photoPolicy() == PhotoPolicy.REQUIRED && photoCount == 0) {
+            throw new DomainException("work-order.photo-required",
+                    "Distribütör politikası gereği onaya göndermeden önce en az bir fotoğraf eklenmeli");
+        }
         diagnosis = diagnosisText.trim();
+        distributorReview = null;
+        status = needsDistributorApproval() ? WorkOrderStatus.AWAITING_DISTRIBUTOR_APPROVAL : WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL;
+    }
+
+    /** Ön onay gerekir mi: politika istiyor ve en az bir satırı garanti ödüyor. */
+    public boolean needsDistributorApproval() {
+        return rules.preApprovalRequired() && lines.stream().anyMatch(l -> l.payer() == Payer.WARRANTY);
+    }
+
+    /** Distribütör onayladı: iş emri müşteri onayına geçer. */
+    public void approveByDistributor(UUID reviewerId, String reviewerName, String note, Instant now) {
+        requireStatus(WorkOrderStatus.AWAITING_DISTRIBUTOR_APPROVAL);
+        distributorReview = new DistributorReview(true, reviewerId, reviewerName, blankToNull(note), now);
         status = WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL;
+    }
+
+    /** Distribütör reddetti: iş emri teşhise döner; bayi gerekçeyi görür, satırları düzeltip yeniden gönderir. */
+    public void rejectByDistributor(UUID reviewerId, String reviewerName, String reason, Instant now) {
+        requireStatus(WorkOrderStatus.AWAITING_DISTRIBUTOR_APPROVAL);
+        if (reason == null || reason.isBlank()) {
+            throw new DomainException("work-order.reject-reason-required", "Red gerekçesi zorunlu");
+        }
+        distributorReview = new DistributorReview(false, reviewerId, reviewerName, reason.trim(), now);
+        status = WorkOrderStatus.DIAGNOSIS;
+    }
+
+    /** Fotoğraf eklenebilir mi: politika kapatmadıysa ve iş emri açıksa (onarım sonrası fotoğraf da eklenir). */
+    public void requirePhotoAddable() {
+        if (rules.photoPolicy() == PhotoPolicy.NONE) {
+            throw new DomainException("work-order.photos-disabled", "Bu markada iş emrine fotoğraf eklenmiyor (distribütör politikası)");
+        }
+        if (!status.open()) {
+            throw new DomainException("work-order.closed", "Kapanmış iş emrine fotoğraf eklenemez");
+        }
+    }
+
+    /** Fotoğraf yalnızca teşhis bitmeden silinir: onaya gönderilen kanıt sonradan kaybolmamalı. */
+    public void requirePhotoRemovable() {
+        if (!status.linesEditable()) {
+            throw new DomainException("work-order.photo-locked",
+                    "Onaya gönderilmiş iş emrinin fotoğrafı silinemez; önce revize edin");
+        }
     }
 
     /** Müşteri onayladı. Eksik parça varsa "parça bekliyor", yoksa doğrudan "işlemde". */
@@ -138,13 +194,14 @@ public class WorkOrder {
         return true;
     }
 
-    /** Ek iş ya da değişiklik: teşhise döner, müşteri onayı yeniden alınır. Rezervasyonlar korunur. */
+    /** Ek iş ya da değişiklik: teşhise döner, onaylar (distribütör ve müşteri) yeniden alınır. Rezervasyonlar korunur. */
     public void revise() {
-        if (status != WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL && status != WorkOrderStatus.WAITING_PARTS
-                && status != WorkOrderStatus.IN_PROGRESS) {
+        if (status != WorkOrderStatus.AWAITING_DISTRIBUTOR_APPROVAL && status != WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL
+                && status != WorkOrderStatus.WAITING_PARTS && status != WorkOrderStatus.IN_PROGRESS) {
             throw invalidTransition("revize");
         }
         status = WorkOrderStatus.DIAGNOSIS;
+        distributorReview = null;   // satırlar değişebilir: eski onay yeni tutarı kapsamaz
         customerApprovedBy = null;
         customerApprovedAt = null;
     }
@@ -193,6 +250,10 @@ public class WorkOrder {
                 .reduce(Money.zero(Money.TRY), Money::plus));
     }
 
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
     private void requireLinesEditable() {
         if (!status.linesEditable()) {
             throw new DomainException("work-order.lines-locked",
@@ -220,6 +281,8 @@ public class WorkOrder {
     public UUID warehouseId() { return warehouseId; }
     public int km() { return km; }
     public String complaint() { return complaint; }
+    public ServiceRules rules() { return rules; }
+    public DistributorReview distributorReview() { return distributorReview; }
     public String diagnosis() { return diagnosis; }
     public WorkOrderStatus status() { return status; }
     public List<WorkOrderLine> lines() { return List.copyOf(lines); }

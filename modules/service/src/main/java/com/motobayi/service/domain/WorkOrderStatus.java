@@ -15,6 +15,8 @@ import java.util.Set;
 public enum WorkOrderStatus {
     RECEIVED,
     DIAGNOSIS,
+    /** Garanti satırı var ve politika ön onay istiyor: distribütörün kararı bekleniyor. */
+    AWAITING_DISTRIBUTOR_APPROVAL,
     AWAITING_CUSTOMER_APPROVAL,
     WAITING_PARTS,
     IN_PROGRESS,

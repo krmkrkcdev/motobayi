@@ -20,7 +20,9 @@ export function WorkOrdersPage() {
   const isDealer = me.data?.organization.type === 'DEALER'
   const canEdit = isDealer && can(me.data, 'SERVICE_WORK_ORDERS', 'EDIT')
   const navigate = useNavigate()
-  const [statuses, setStatuses] = useState<WorkOrderStatus[]>(OPEN_STATUSES)
+  // Distribütörün iş listesi, kararını bekleyen iş emirleridir.
+  const [statuses, setStatuses] = useState<WorkOrderStatus[]>(
+    me.data?.organization.type === 'DISTRIBUTOR' ? ['AWAITING_DISTRIBUTOR_APPROVAL'] : OPEN_STATUSES)
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)

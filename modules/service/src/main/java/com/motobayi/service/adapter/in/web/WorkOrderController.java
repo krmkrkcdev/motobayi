@@ -6,8 +6,11 @@ import com.motobayi.service.adapter.in.web.Dtos.ActionRequest;
 import com.motobayi.service.adapter.in.web.Dtos.LaborLineRequest;
 import com.motobayi.service.adapter.in.web.Dtos.OpenWorkOrderRequest;
 import com.motobayi.service.adapter.in.web.Dtos.PartLineRequest;
+import com.motobayi.service.adapter.in.web.Dtos.PhotoDto;
+import com.motobayi.service.adapter.in.web.Dtos.ReviewRequest;
 import com.motobayi.service.adapter.in.web.Dtos.WorkOrderDto;
 import com.motobayi.service.adapter.in.web.Dtos.WorkOrderSummaryDto;
+import com.motobayi.service.application.PhotoService;
 import com.motobayi.service.application.WorkOrderService;
 import com.motobayi.service.application.WorkOrderService.Action;
 import com.motobayi.service.domain.WorkOrderStatus;
@@ -16,6 +19,7 @@ import com.motobayi.shared.paging.PageQuery;
 import com.motobayi.shared.paging.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +28,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -36,10 +43,12 @@ import java.util.UUID;
 class WorkOrderController {
 
     private final WorkOrderService workOrders;
+    private final PhotoService photos;
     private final CurrentUserProvider currentUser;
 
-    WorkOrderController(WorkOrderService workOrders, CurrentUserProvider currentUser) {
+    WorkOrderController(WorkOrderService workOrders, PhotoService photos, CurrentUserProvider currentUser) {
         this.workOrders = workOrders;
+        this.photos = photos;
         this.currentUser = currentUser;
     }
 
@@ -99,6 +108,40 @@ class WorkOrderController {
         }
         CurrentUser u = user();
         return WorkOrderDto.of(workOrders.act(Scopes.of(u), u.userId(), id, r.version(), a, r.text()));
+    }
+
+    /** Distribütör ön onayı: onay müşteri onayına geçirir, red (gerekçe zorunlu) teşhise döndürür. */
+    @PostMapping("/{id}/distributor-review")
+    @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:APPROVE')")
+    WorkOrderDto review(@PathVariable UUID id, @Valid @RequestBody ReviewRequest r) {
+        CurrentUser u = user();
+        return WorkOrderDto.of(workOrders.review(Scopes.of(u), u.userId(), u.fullName(), id, r.version(), r.approved(), r.note()));
+    }
+
+    @GetMapping("/{id}/photos")
+    @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:VIEW')")
+    List<PhotoDto> photos(@PathVariable UUID id) {
+        return photos.list(Scopes.of(user()), id).stream().map(PhotoDto::of).toList();
+    }
+
+    /** Dosya içeriği ilk baytlarından denetlenir; gönderilen Content-Type'a güvenilmez. */
+    @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:EDIT')")
+    PhotoDto addPhoto(@PathVariable UUID id, @RequestPart("file") MultipartFile file,
+                      @RequestParam(required = false) String caption) throws IOException {
+        if (caption != null && caption.length() > 200) {
+            throw new DomainException("photo.caption-too-long", "Açıklama en fazla 200 karakter olabilir");
+        }
+        CurrentUser u = user();
+        return PhotoDto.of(photos.add(Scopes.of(u), u.userId(), u.fullName(), id, file.getBytes(), caption));
+    }
+
+    @DeleteMapping("/{id}/photos/{photoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:EDIT')")
+    void removePhoto(@PathVariable UUID id, @PathVariable UUID photoId) {
+        photos.remove(Scopes.of(user()), id, photoId);
     }
 
     private CurrentUser user() {

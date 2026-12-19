@@ -19,13 +19,15 @@ flowchart LR
         identity[identity<br/>kiracı, rol, sayfa yetkisi]
         catalog[catalog<br/>marka, model, parça, işçilik, garanti kuralı]
         inventory[inventory<br/>depo, FIFO, rezervasyon, transfer]
-        service[service<br/>araç, iş emri]
+        service[service<br/>araç, iş emri, ön onay, servis geçmişi]
         warranty[warranty<br/>garanti başvurusu]
         accounting[accounting<br/>cari, fatura, tahsilat]
         reporting[reporting<br/>okuma modelleri]
     end
     API --> PG[(PostgreSQL)]
     API --> R[(Redis<br/>cache)]
+    API --> S3[(S3 uyumlu depo<br/>iş emri fotoğrafları)]
+    UI -.imzalı adres.-> S3
     API <--> K[[Kafka<br/>outbox olayları]]
     K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
@@ -39,6 +41,7 @@ flowchart LR
 | Veritabanı | PostgreSQL 17, Flyway ([ADR-0002](docs/adr/0002-postgresql.md)) |
 | Mesajlaşma | Kafka (KRaft), transactional outbox, idempotent consumer, DLT |
 | Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
+| Dosya | S3 API (AWS SDK v2); yerelde SeaweedFS, imzalı kısa süreli adresler ([ADR-0012](docs/adr/0012-on-onay-fotograf-servis-gecmisi.md)) |
 | Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
 | Dayanıklılık | Resilience4j ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md)) |
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
@@ -58,7 +61,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ```
 
 ```bash
-# 1) Altyapı: PostgreSQL, Redis, Kafka, Keycloak, Grafana LGTM
+# 1) Altyapı: PostgreSQL, Redis, Kafka, Keycloak, Grafana LGTM, S3 uyumlu dosya deposu (SeaweedFS)
 docker compose up -d
 
 # 2) Backend (http://localhost:18080), sentetik veriyle (dev profili)
@@ -78,6 +81,7 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 | Backend API | http://localhost:18080 | |
 | Swagger UI | http://localhost:18080/swagger-ui.html | |
 | Keycloak | http://localhost:18180 | admin / admin |
+| Dosya deposu (S3 API) | http://localhost:18333 | motobayi / motobayi-dev-secret |
 | Grafana | http://localhost:13000 | admin / admin |
 | Kafka UI | http://localhost:18085 | |
 | PostgreSQL | localhost:15432 | motobayi / motobayi |
@@ -148,7 +152,7 @@ docker compose up -d keycloak
 | 2 | catalog: marka, model, parça, işçilik, garanti kuralları | ✅ |
 | 3 | inventory: depo, FIFO, rezervasyon, transfer, minimum stok | ✅ |
 | 4a | service: araç, müşteri, iş emri akışı, karma ödeme, stok rezervasyonu | ✅ |
-| 4b | service: distribütör ön onayı, fotoğraf (MinIO), servis geçmişi | |
+| 4b | service: distribütör ön onayı, fotoğraf (S3 uyumlu depo), servis geçmişi | ✅ |
 | 5 | warranty: başvuru, kısmi onay | |
 | 6 | accounting: cari, fatura, iade, tahsilat, ayna fatura, muhasebe aktarımı | |
 | 7 | reporting | |

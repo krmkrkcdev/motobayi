@@ -20,7 +20,7 @@ class WorkOrderTest {
     final Vehicle vehicle = Vehicle.register("NMBK125N0RA000001", UUID.randomUUID(), UUID.randomUUID(), "34ABC123",
             LocalDate.of(2025, 5, 1), 8_000, UUID.randomUUID(), LocalDate.of(2026, 12, 19));
     final WorkOrder wo = WorkOrder.open("IE-1", UUID.randomUUID(), vehicle, UUID.randomUUID(), UUID.randomUUID(),
-            "Frenler ses yapıyor", UUID.randomUUID(), NOW);
+            "Frenler ses yapıyor", ServiceRules.DEFAULT, UUID.randomUUID(), NOW);
 
     WorkOrderLine labor(Payer payer) {
         return WorkOrderLine.labor(UUID.randomUUID(), "FREN-BAL", "Fren balatası değişimi", new BigDecimal("0.93"),
@@ -39,7 +39,7 @@ class WorkOrderTest {
         assertThat(wo.status()).isEqualTo(WorkOrderStatus.DIAGNOSIS);   // ilk satırla teşhise geçer
         wo.addLine(part(Payer.CUSTOMER, true));
 
-        wo.requestCustomerApproval("Ön balatalar bitmiş");
+        wo.requestApproval("Ön balatalar bitmiş", 0);
         wo.recordCustomerApproval("Ahmet Bey, telefonla", NOW);
         assertThat(wo.status()).isEqualTo(WorkOrderStatus.IN_PROGRESS);
 
@@ -52,7 +52,7 @@ class WorkOrderTest {
     void missingPartSendsToWaitingPartsUntilReserved() {
         WorkOrderLine unreserved = part(Payer.CUSTOMER, false);
         wo.addLine(unreserved);
-        wo.requestCustomerApproval("Balata");
+        wo.requestApproval("Balata", 0);
         wo.recordCustomerApproval("Müşteri, yüz yüze", NOW);
         assertThat(wo.status()).isEqualTo(WorkOrderStatus.WAITING_PARTS);
         assertThat(wo.resumeIfPartsReady()).isFalse();
@@ -65,7 +65,7 @@ class WorkOrderTest {
     @Test
     void linesAreLockedAfterApprovalRequestUntilRevised() {
         wo.addLine(labor(Payer.CUSTOMER));
-        wo.requestCustomerApproval("Teşhis");
+        wo.requestApproval("Teşhis", 0);
 
         assertThatThrownBy(() -> wo.addLine(labor(Payer.CUSTOMER)))
                 .isInstanceOf(DomainException.class).extracting("code").isEqualTo("work-order.lines-locked");
@@ -79,9 +79,9 @@ class WorkOrderTest {
     @Test
     void approvalNeedsLinesAndDiagnosis() {
         wo.startDiagnosis();
-        assertThatThrownBy(() -> wo.requestCustomerApproval("x")).extracting("code").isEqualTo("work-order.no-lines");
+        assertThatThrownBy(() -> wo.requestApproval("x", 0)).extracting("code").isEqualTo("work-order.no-lines");
         wo.addLine(labor(Payer.CUSTOMER));
-        assertThatThrownBy(() -> wo.requestCustomerApproval(" ")).extracting("code").isEqualTo("work-order.diagnosis-required");
+        assertThatThrownBy(() -> wo.requestApproval(" ", 0)).extracting("code").isEqualTo("work-order.diagnosis-required");
     }
 
     @Test
@@ -89,7 +89,7 @@ class WorkOrderTest {
         assertThatThrownBy(() -> wo.complete(NOW)).extracting("code").isEqualTo("work-order.invalid-transition");
 
         wo.addLine(labor(Payer.CUSTOMER));
-        wo.requestCustomerApproval("Teşhis");
+        wo.requestApproval("Teşhis", 0);
         wo.recordCustomerApproval("Müşteri", NOW);
         wo.complete(NOW);
         assertThatThrownBy(() -> wo.cancel("vazgeçti", NOW)).extracting("code").isEqualTo("work-order.invalid-transition");
@@ -106,5 +106,86 @@ class WorkOrderTest {
         assertThat(t.byPayer().get(Payer.WARRANTY).parts()).isEqualTo(Money.tl("900.00"));
         assertThat(t.byPayer().get(Payer.DEALER).gross()).isEqualTo(Money.tl("120.00"));
         assertThat(t.total().gross()).isEqualTo(Money.tl("2260.20"));
+    }
+
+    // --- ön onay ve fotoğraf (distribütör politikası) ---
+
+    WorkOrder withRules(boolean preApproval, PhotoPolicy photos) {
+        return WorkOrder.open("IE-2", UUID.randomUUID(), vehicle, UUID.randomUUID(), UUID.randomUUID(), "Motor ses yapıyor",
+                new ServiceRules(preApproval, photos), UUID.randomUUID(), NOW);
+    }
+
+    @Test
+    void warrantyLineGoesToDistributorFirstWhenPolicyRequiresPreApproval() {
+        WorkOrder w = withRules(true, PhotoPolicy.OPTIONAL);
+        w.addLine(labor(Payer.WARRANTY));
+        w.requestApproval("Kavrama arızalı", 0);
+        assertThat(w.status()).isEqualTo(WorkOrderStatus.AWAITING_DISTRIBUTOR_APPROVAL);
+
+        UUID reviewer = UUID.randomUUID();
+        w.approveByDistributor(reviewer, "Ayşe Demir", null, NOW);
+        assertThat(w.status()).isEqualTo(WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL);
+        assertThat(w.distributorReview().approved()).isTrue();
+        assertThat(w.distributorReview().reviewerId()).isEqualTo(reviewer);
+    }
+
+    @Test
+    void paidOnlyWorkOrderSkipsDistributorEvenWhenPolicyRequiresPreApproval() {
+        WorkOrder w = withRules(true, PhotoPolicy.OPTIONAL);
+        w.addLine(labor(Payer.CUSTOMER));
+        w.addLine(part(Payer.DEALER, true));
+        w.requestApproval("Bakım", 0);
+        assertThat(w.status()).isEqualTo(WorkOrderStatus.AWAITING_CUSTOMER_APPROVAL);
+    }
+
+    @Test
+    void rejectionReturnsToDiagnosisWithReasonAndResubmitClearsIt() {
+        WorkOrder w = withRules(true, PhotoPolicy.OPTIONAL);
+        w.addLine(labor(Payer.WARRANTY));
+        w.requestApproval("Kavrama", 0);
+
+        assertThatThrownBy(() -> w.rejectByDistributor(UUID.randomUUID(), "Ayşe Demir", " ", NOW))
+                .extracting("code").isEqualTo("work-order.reject-reason-required");
+        w.rejectByDistributor(UUID.randomUUID(), "Ayşe Demir", "Kullanıcı hatası, garanti dışı", NOW);
+        assertThat(w.status()).isEqualTo(WorkOrderStatus.DIAGNOSIS);
+        assertThat(w.distributorReview().approved()).isFalse();
+        assertThat(w.distributorReview().note()).isEqualTo("Kullanıcı hatası, garanti dışı");
+
+        w.addLine(labor(Payer.CUSTOMER));             // teşhiste satırlar düzeltilebilir
+        w.requestApproval("Kavrama, ücretli", 0);
+        assertThat(w.distributorReview()).isNull();
+    }
+
+    @Test
+    void reviseAfterDistributorApprovalRequiresNewApproval() {
+        WorkOrder w = withRules(true, PhotoPolicy.OPTIONAL);
+        w.addLine(labor(Payer.WARRANTY));
+        w.requestApproval("Kavrama", 0);
+        w.approveByDistributor(UUID.randomUUID(), "Ayşe Demir", "Uygun", NOW);
+        w.revise();
+        assertThat(w.status()).isEqualTo(WorkOrderStatus.DIAGNOSIS);
+        assertThat(w.distributorReview()).isNull();
+    }
+
+    @Test
+    void dealerCannotSkipDistributorDecision() {
+        WorkOrder w = withRules(true, PhotoPolicy.OPTIONAL);
+        w.addLine(labor(Payer.WARRANTY));
+        w.requestApproval("Kavrama", 0);
+        assertThatThrownBy(() -> w.recordCustomerApproval("Müşteri", NOW)).extracting("code").isEqualTo("work-order.invalid-transition");
+        assertThatThrownBy(() -> w.addLine(labor(Payer.CUSTOMER))).extracting("code").isEqualTo("work-order.lines-locked");
+    }
+
+    @Test
+    void photoPolicyIsEnforced() {
+        WorkOrder required = withRules(false, PhotoPolicy.REQUIRED);
+        required.addLine(labor(Payer.CUSTOMER));
+        assertThatThrownBy(() -> required.requestApproval("Teşhis", 0)).extracting("code").isEqualTo("work-order.photo-required");
+        required.requestApproval("Teşhis", 1);
+        assertThatThrownBy(required::requirePhotoRemovable).extracting("code").isEqualTo("work-order.photo-locked");
+        required.requirePhotoAddable();               // onaydan sonra da eklenebilir (ör. onarım sonrası)
+
+        WorkOrder none = withRules(false, PhotoPolicy.NONE);
+        assertThatThrownBy(none::requirePhotoAddable).extracting("code").isEqualTo("work-order.photos-disabled");
     }
 }

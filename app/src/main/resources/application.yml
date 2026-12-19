@@ -35,10 +35,22 @@ spring:
         jwt:
           # Backend, token'ın imzasını bu adresteki açık anahtarlarla (JWKS) doğrular ve 'iss' alanını kontrol eder.
           issuer-uri: ${OIDC_ISSUER_URI:http://localhost:18180/realms/motobayi}
+  servlet:
+    multipart:
+      max-file-size: 10MB      # fotoğraf sınırı (ImageFormat.MAX_BYTES ile aynı)
+      max-request-size: 11MB
 
 motobayi:
   cache:
     ttl: 10m
+  storage:
+    # S3 uyumlu depo: yerelde SeaweedFS (compose.yaml → objectstore), üretimde AWS S3 ya da başka bir S3 sunucusu.
+    endpoint: ${S3_ENDPOINT:http://localhost:18333}
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:motobayi}
+    secret-key: ${S3_SECRET_KEY:motobayi-dev-secret}
+    bucket: ${S3_BUCKET:motobayi-photos}
   keycloak:
     base-url: ${KEYCLOAK_URL:http://localhost:18180}
     realm: motobayi

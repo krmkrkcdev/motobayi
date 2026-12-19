@@ -251,12 +251,14 @@ class CatalogIT {
         }
 
         @Test
-        void policyDefaultsAndUpdatesWithVersionCheck() {
+        void policyIsPerDistributorAndUpdatesWithVersionCheck() {
+            // EGE seed'de kendi politikasıyla (V9201); bayi kendi distribütörününkini görür.
             as(BORNOVA_OWNER).get().uri("/api/v1/catalog/policy").exchange()
                     .expectStatus().isOk()
                     .expectBody()
                     .jsonPath("$.distributorId").isEqualTo(ORG_EGE.toString())
-                    .jsonPath("$.photoPolicy").isEqualTo("OPTIONAL");
+                    .jsonPath("$.preApprovalRequired").isEqualTo(true)
+                    .jsonPath("$.photoPolicy").isEqualTo("REQUIRED");
             as(KADIKOY_OWNER).get().uri("/api/v1/catalog/policy").exchange()
                     .expectStatus().isEqualTo(422)
                     .expectBody().jsonPath("$.code").isEqualTo("catalog.distributor-required");
@@ -267,6 +269,11 @@ class CatalogIT {
                     .expectBody().jsonPath("$.version").isEqualTo(1);
             as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy").body(change).exchange()
                     .expectStatus().isEqualTo(409);
+
+            // Testler aynı veritabanını paylaşır: ANADOLU'yu varsayılana döndür ki iş emri testleri etkilenmesin.
+            as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy")
+                    .body(Map.of("preApprovalRequired", false, "photoPolicy", "OPTIONAL", "version", 1)).exchange()
+                    .expectStatus().isOk();
         }
     }
 

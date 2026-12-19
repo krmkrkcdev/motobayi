@@ -49,6 +49,22 @@ public record ServiceScope(OrganizationType organizationType, UUID organizationI
         return organizationType == OrganizationType.PLATFORM || organizationId.equals(dealerId);
     }
 
+    /** Ön onay kararını yalnızca iş emrindeki markanın distribütörü verir. */
+    public void requireBrandDistributor(UUID distributorId) {
+        if (organizationType != OrganizationType.DISTRIBUTOR || !organizationId.equals(distributorId)) {
+            throw new ForbiddenException("work-order.not-distributor", "Bu kararı yalnızca markanın distribütörü verebilir");
+        }
+    }
+
+    /** Markanın araçlarını (ve servis geçmişini) görebilir mi: o markayla çalışan bayi, markanın distribütörü, platform. */
+    public boolean seesBrand(UUID distributorId) {
+        return switch (organizationType) {
+            case PLATFORM -> true;
+            case DEALER -> linkedOrganizationIds.contains(distributorId);
+            case DISTRIBUTOR -> organizationId.equals(distributorId);
+        };
+    }
+
     /** Bayi yalnızca çalıştığı distribütörlerin markalarındaki araçlara iş emri açabilir. */
     public void requireWorksWith(UUID distributorId) {
         if (!linkedOrganizationIds.contains(distributorId)) {
