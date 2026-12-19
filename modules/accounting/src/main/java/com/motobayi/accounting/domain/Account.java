@@ -21,13 +21,9 @@ public record Account(UUID id, UUID ownerId, AccountKind kind, UUID refId, Strin
         Objects.requireNonNull(kind);
     }
 
-    /** Kullanıcının açtığı müşteri ya da tedarikçi carisi. */
+    /** Kullanıcının adını yazarak açtığı cari; platformdaki bir kayda bağlı değildir, faturası aynalanmaz. */
     public static Account manual(UUID ownerId, AccountKind kind, String code, String name, String taxNumber, String phone,
                                  String email, Instant now) {
-        if (kind.organization()) {
-            throw new DomainException("account.organization-auto",
-                    "Bayi ve distribütör carileri ilk faturada kendiliğinden açılır; elle açılamaz");
-        }
         return new Account(UUID.randomUUID(), ownerId, kind, null, code, requireName(name), taxNumber(taxNumber),
                 blankToNull(phone), blankToNull(email), now, 0);
     }
