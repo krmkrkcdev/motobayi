@@ -97,10 +97,10 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 
 ### Sentetik test kullanıcıları
 
-Giriş sayfası bu kullanıcıları açıklamalarıyla listeler: birine tıklamak o kullanıcıyla giriş yapar. Tüm kullanıcıların
-şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`). Liste Keycloak'ın yerel giriş
-temasındadır (`infra/keycloak-theme/`) ve yalnızca sayfa `localhost`'tan açıldığında görünür. Realm'e kullanıcı eklenirse
-`demo-users.js` içindeki listeye de eklenmelidir.
+Giriş sayfası, her seviyeden bir örnek olmak üzere dört kullanıcı listeler (`admin`, `anadolu.admin`, `kadikoy.sahip`,
+`kadikoy.teknisyen`); birine tıklamak o kullanıcıyla giriş yapar. Diğerleriyle kullanıcı adı yazılarak girilir. Tüm
+kullanıcıların şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`). Liste
+Keycloak'ın yerel giriş temasındadır (`infra/keycloak-theme/`, `demo-users.js`) ve yalnızca `localhost`'ta görünür.
 
 | Kullanıcı | Organizasyon | Rol |
 |---|---|---|
