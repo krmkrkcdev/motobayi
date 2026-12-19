@@ -5,8 +5,9 @@ import { useState } from 'react'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatMoney } from '../catalog/shared'
-import { formatDateTime, TRANSFER_STATUS, useWarehouses, warehouseOptions } from './shared'
+import { formatDateMinute, TRANSFER_STATUS, useWarehouses, warehouseOptions } from './shared'
 import { StockPartSelect } from './StockPartSelect'
 import type { StockRow, Transfer, TransferLine } from './types'
 
@@ -16,6 +17,7 @@ import type { StockRow, Transfer, TransferLine } from './types'
  */
 export function TransfersPage() {
   const me = useMe()
+  const pinned = usePinnedRight()
   const orgId = me.data?.organization.id
   const canEdit = can(me.data, 'INVENTORY_TRANSFERS', 'EDIT') && me.data?.organization.type !== 'PLATFORM'
   const canApprove = can(me.data, 'INVENTORY_TRANSFERS', 'APPROVE')
@@ -50,7 +52,7 @@ export function TransfersPage() {
       <Table<Transfer>
         rowKey="id"
         size="middle"
-        scroll={{ x: 1100 }}
+        scroll={{ x: 930 }}
         loading={transfers.isFetching}
         dataSource={transfers.data?.content}
         expandable={{ expandedRowRender: (t) => <Lines transfer={t} /> }}
@@ -62,42 +64,38 @@ export function TransfersPage() {
           onChange: (p, s) => { setPage(p - 1); setSize(s) },
         }}
         columns={[
-          { title: 'No', dataIndex: 'number', width: 170, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
-          { title: 'Tarih', dataIndex: 'createdAt', width: 170, render: formatDateTime },
-          { title: 'Gönderen', width: 240, render: (_, t) => <Party org={t.fromOrganizationName} warehouse={t.fromWarehouseName} /> },
-          { title: 'Alan', width: 240, render: (_, t) => <Party org={t.toOrganizationName} warehouse={t.toWarehouseName} /> },
+          { title: 'No', dataIndex: 'number', width: 125, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
+          { title: 'Tarih', dataIndex: 'createdAt', width: 130, render: formatDateMinute },
+          { title: 'Gönderen', width: 140, render: (_, t) => <Party org={t.fromOrganizationName} warehouse={t.fromWarehouseName} /> },
+          { title: 'Alan', width: 140, render: (_, t) => <Party org={t.toOrganizationName} warehouse={t.toWarehouseName} /> },
           {
             title: 'Tür',
-            width: 120,
+            width: 110,
             render: (_, t) => (t.interOrganization ? <Tag color="blue">Satış</Tag> : <Tag>Depolar arası</Tag>),
           },
-          { title: 'Tutar', dataIndex: 'totalPrice', align: 'right', width: 130, render: formatMoney },
+          { title: 'Tutar', dataIndex: 'totalPrice', fixed: pinned, align: 'right', width: 110, render: formatMoney },
           {
-            title: 'Durum', fixed: 'right' as const,
+            title: 'Durum', fixed: pinned,
             dataIndex: 'status',
-            width: 130,
-            render: (s: Transfer['status']) => <Tag color={TRANSFER_STATUS[s].color}>{TRANSFER_STATUS[s].label}</Tag>,
-          },
-          {
-            title: '',
-            width: 200,
-            render: (_, t) =>
-              t.status === 'IN_TRANSIT' && (
-                <Space>
-                  {t.toOrganizationId === orgId && canEdit && (
-                    <Popconfirm title="Mal eksiksiz geldi mi? Teslim alınınca stoğunuza girer." okText="Teslim al" cancelText="Vazgeç"
-                                onConfirm={() => act.mutate({ id: t.id, action: 'receive' })}>
-                      <Button size="small" type="primary">Teslim al</Button>
-                    </Popconfirm>
-                  )}
-                  {t.fromOrganizationId === orgId && canApprove && (
-                    <Popconfirm title="Sevkiyat iptal edilsin mi? Mal deponuza geri girer." okText="İptal et" cancelText="Vazgeç"
-                                onConfirm={() => act.mutate({ id: t.id, action: 'cancel' })}>
-                      <Button size="small" danger>İptal et</Button>
-                    </Popconfirm>
-                  )}
-                </Space>
-              ),
+            width: 125,
+            // Teslim alma ve iptal durumun altında: düğme, tablo kaysa da görünür.
+            render: (_, t) => (
+              <Space direction="vertical" size={6}>
+                <Tag color={TRANSFER_STATUS[t.status].color}>{TRANSFER_STATUS[t.status].label}</Tag>
+                {t.status === 'IN_TRANSIT' && t.toOrganizationId === orgId && canEdit && (
+                  <Popconfirm title="Mal eksiksiz geldi mi? Teslim alınınca stoğunuza girer." okText="Teslim al" cancelText="Vazgeç"
+                              onConfirm={() => act.mutate({ id: t.id, action: 'receive' })}>
+                    <Button size="small" type="primary">Teslim al</Button>
+                  </Popconfirm>
+                )}
+                {t.status === 'IN_TRANSIT' && t.fromOrganizationId === orgId && canApprove && (
+                  <Popconfirm title="Sevkiyat iptal edilsin mi? Mal deponuza geri girer." okText="İptal et" cancelText="Vazgeç"
+                              onConfirm={() => act.mutate({ id: t.id, action: 'cancel' })}>
+                    <Button size="small" danger>İptal et</Button>
+                  </Popconfirm>
+                )}
+              </Space>
+            ),
           },
         ]}
       />
