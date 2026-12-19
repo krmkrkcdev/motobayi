@@ -52,7 +52,7 @@ DRAFT ─ gönder ─→ SUBMITTED ─ karar ─→ APPROVED | PARTIALLY_APPROVE
              yanıtla│    │ek bilgi iste
                     └─ INFO_REQUESTED
 ```
-- **Taslak kendiliğinden oluşur** (kullanıcı kararı): iş emri tamamlanınca garanti satırlarından. Bayi kontrol eder, not ekleyip gönderir.
+- **Taslak kendiliğinden oluşur** (kullanıcı kararı): iş emri tamamlanınca garanti satırlarından. Bayi kontrol eder, not ekleyip gönderir. Gönderme iş emri ekranından yapılır, ayrı sayfaya geçmek gerekmez (kullanıcı kararı); tam otomatik gönderme seçilmedi, çünkü gönderilen başvuru geri çekilemez ve bayinin notu olmadan gider.
 - **Satırlar kopyalanır:** kod, ad, miktar, birim fiyat, KDV. Başvuru, iş emri sonradan değişse de talep edildiği haliyle kalır.
 - **Kural sonucu da kopyalanır:** her satır için katalogdaki garanti kuralının onarım günündeki sonucu (kapsamda / süre doldu / km aşıldı / kural yok, bitiş tarihi, km sınırı). Distribütör karar verirken bunu görür. Kural dışı satır da gönderilebilir: iyi niyet (goodwill) onayı distribütörün kararıdır.
 - **Satır kararı (kullanıcı kararı):** tam onay talep edilenin tamamı; kısmi onayda tutar sıfırdan büyük ve talep edilenden küçük olmalı, gerekçe zorunlu; redde gerekçe zorunlu. Her satıra tek karar verilmeli.
