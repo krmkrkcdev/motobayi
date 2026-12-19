@@ -10,7 +10,7 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0003](0003-hexagonal-ve-modul-sinirlari.md) | Hexagonal mimari ve ArchUnit ile korunan modül sınırları | Kabul edildi |
 | [0004](0004-java17-spring-boot-3.md) | Java 17 ve Spring Boot 3.5 | Yerini aldı (0007) |
 | [0005](0005-gozlemlenebilirlik.md) | OpenTelemetry + Grafana LGTM ile gözlemlenebilirlik | Kabul edildi |
-| [0006](0006-muhasebe-entegrasyonu.md) | Harici muhasebe aktarımı: adapter + simülatör + Resilience4j | Kabul edildi |
+| [0006](0006-muhasebe-entegrasyonu.md) | Harici muhasebe aktarımı: adapter + simülatör + Resilience4j | Kabul edildi, uygulandı (6b) |
 | [0007](0007-java21-spring-boot-4.md) | Java 21 ve Spring Boot 4 | Kabul edildi |
 | [0008](0008-kimlik-ve-yetkilendirme.md) | Kimlik doğrulama, yetkilendirme ve kiracı kapsamı | Kabul edildi |
 | [0009](0009-katalog-modeli.md) | Katalog modeli: kiracı kapsamı, işçilik fiyatı, garanti kuralları | Kabul edildi |

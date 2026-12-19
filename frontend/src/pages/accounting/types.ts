@@ -158,3 +158,32 @@ export interface Payment extends PaymentSummary {
   allocations: { invoiceId: string; invoiceNumber: string; amount: number }[]
   createdAt: string
 }
+
+export type ExportStatus = 'PENDING' | 'EXPORTED' | 'FAILED'
+
+export interface ExportRow {
+  invoiceId: string
+  ownerId: string
+  ownerName?: string
+  invoiceNumber: string
+  invoiceType?: InvoiceType
+  counterpartyName?: string
+  gross?: number
+  status: ExportStatus
+  attempts: number
+  lastError?: string
+  externalRef?: string
+  createdAt: string
+  updatedAt: string
+  exportedAt?: string
+}
+
+export interface ExportOverview {
+  counts: Record<ExportStatus, number>
+  circuit: { state: 'CLOSED' | 'OPEN' | 'HALF_OPEN' | string; failureRate: number; bufferedCalls: number; failedCalls: number; notPermittedCalls: number }
+  timeoutMs: number
+  maxAttempts: number
+  failureRateThreshold: number
+  waitInOpenStateMs: number
+  simulator?: { minLatencyMs: number; maxLatencyMs: number; errorRate: number; slowRate: number; slowLatencyMs: number; externalCalls: number }
+}

@@ -104,13 +104,13 @@ public class AccountService {
     @Transactional
     public Account ensureOrganization(UUID ownerId, UUID organizationId) {
         OrganizationRef org = organizations.findAll(List.of(organizationId)).stream().findFirst()
-                .orElseThrow(() -> new NotFoundException("Organizasyon", organizationId));
+                .orElseThrow(() -> new NotFoundException("organization", organizationId));
         AccountKind kind = org.type() == OrganizationType.DISTRIBUTOR ? AccountKind.DISTRIBUTOR : AccountKind.DEALER;
         return ensureLinked(ownerId, kind, organizationId, org.name(), org.taxNumber(), null, null);
     }
 
     Account load(UUID id) {
-        return accounts.findById(id).orElseThrow(() -> new NotFoundException("Cari hesap", id));
+        return accounts.findById(id).orElseThrow(() -> new NotFoundException("account", id));
     }
 
     Map<UUID, String> names(Collection<UUID> ids) {

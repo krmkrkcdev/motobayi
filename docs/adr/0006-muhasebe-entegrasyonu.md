@@ -1,6 +1,6 @@
 # ADR-0006: Harici muhasebe aktarımı: adapter + simülatör + Resilience4j
 
-- **Durum:** Kabul edildi (uygulama 6. aşamada)
+- **Durum:** Kabul edildi, uygulandı (aşama 6b, [belge](../asamalar/6b-muhasebe-aktarimi.md))
 - **Tarih:** 2026-12-18
 
 ## Bağlam
@@ -29,3 +29,25 @@ alırsa mükerrer fatura oluşur.
 - ➕ Gerçek bir dış sisteme olan dayanıklılık ihtiyacı küçük ve kontrollü bir modülde gösterilir.
 - ➕ Program değişimi tek adapter işidir.
 - ➖ Simülatör gerçek sistemin tüm alan eşlemelerini (hesap planı kodları vb.) içermez; bilerek kapsam dışı.
+
+## Uygulamada netleşenler (aşama 6b, 2026-12-19)
+- **Katmanların sırası:** `Retry → CircuitBreaker → TimeLimiter → dış sistem`. Her deneme devre kesiciden geçer, yani
+  tekrarlar da hata oranına sayılır; zaman aşımı da bir hatadır. Devre açıkken (`CallNotPermittedException`) yeniden
+  denenmez.
+- **Ayarlar:** süre sınırı 3 sn; 3 deneme (0,5 sn, 1 sn bekleme); son 10 çağrının en az 5'i ölçülünce %50 hata
+  oranında devre açılır, 30 sn açık kalır, sonra 2 deneme çağrısıyla yarı açık. `application.yml` →
+  `resilience4j.*.instances.accountingExport`.
+- **Dead letter topic yerine durum tablosu:** ilk taslakta "tüm denemeler başarısızsa mesaj DLT'ye" deniyordu.
+  Uygulamada dış sistem hatası **mesajın hatası sayılmadı**: olay doğru okundu, sonuç `accounting_export` tablosuna
+  "başarısız" olarak yazıldı ve kullanıcı ekrandan yeniden dener. İstisna Kafka'ya geri fırlatılsaydı Kafka'nın kendi
+  yeniden denemesi (3 kez) Resilience4j'ninkiyle (3 kez) çarpışır, tek fatura için 9-12 dış çağrı olurdu. DLT, okunamayan
+  (bozuk) mesajlar için yerinde duruyor.
+- **Transaction yok:** aktarım dinleyicisi `@Transactional` değil. Dış sistemi saniyelerce beklerken veritabanı bağlantısı
+  tutulmaz; durum tablosu üç kısa adımda yazılır (başladı → aktarıldı/başarısız).
+- **İdempotency iki tarafta:** bizim tarafta fatura başına tek durum satırı ("aktarıldı" ise ikinci olay hiçbir şey yapmaz);
+  dış sistem tarafında fatura kimliği anahtar (simülatör aynı faturaya aynı dış numarayı döner). Olay ile kullanıcının
+  "yeniden dene"si aynı anda çalışsa bile çift kayıt oluşmaz.
+- **Simülatör canlı ayarlanır:** platform yöneticisi Muhasebe Aktarımı ekranından hata oranını, yanıt vermeme oranını ve
+  gecikmeyi değiştirip devrenin açılıp kapanmasını izleyebilir.
+- **Sanal thread:** `TimeLimiter` bir `CompletableFuture` ister; dış çağrı sanal thread'de çalışır, bekleme platform
+  thread'i tüketmez.

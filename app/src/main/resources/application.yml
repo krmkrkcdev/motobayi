@@ -66,11 +66,47 @@ motobayi:
     access-key: ${S3_ACCESS_KEY:motobayi}
     secret-key: ${S3_SECRET_KEY:motobayi-dev-secret}
     bucket: ${S3_BUCKET:motobayi-photos}
+  accounting:
+    export:
+      # Dış muhasebe programı simülatörü: gerçek dünyanın gecikmesi ve hataları. Çalışırken ekrandan değiştirilebilir.
+      simulator:
+        min-latency: 100ms
+        max-latency: 600ms
+        error-rate: 0.1
+        slow-rate: 0.05
+        slow-latency: 5s
   keycloak:
     base-url: ${KEYCLOAK_URL:http://localhost:18180}
     realm: motobayi
     client-id: motobayi-backend
     client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+
+# Dış muhasebe aktarımının dayanıklılık ayarları (ADR-0006). Adapter: accounting/adapter/out/export.
+resilience4j:
+  timelimiter:
+    instances:
+      accountingExport:
+        timeout-duration: 3s          # Dış sistem 3 sn içinde yanıt vermezse bekleme biter.
+        cancel-running-future: true
+  retry:
+    instances:
+      accountingExport:
+        max-attempts: 3               # İlk deneme dahil.
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2   # 0,5 sn, 1 sn...
+        ignore-exceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException   # Devre açıkken tekrar denemek anlamsız.
+  circuitbreaker:
+    instances:
+      accountingExport:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10       # Son 10 çağrıya bakılır...
+        minimum-number-of-calls: 5    # ...en az 5 çağrı olmadan karar verilmez.
+        failure-rate-threshold: 50    # Yarısı hatalıysa devre açılır.
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
 
 server:
   port: ${SERVER_PORT:18080}
