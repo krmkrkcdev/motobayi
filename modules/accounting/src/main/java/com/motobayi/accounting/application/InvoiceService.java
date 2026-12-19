@@ -234,7 +234,7 @@ public class InvoiceService {
     }
 
     Invoice load(UUID id) {
-        return invoices.findById(id).orElseThrow(() -> new NotFoundException("Fatura", id));
+        return invoices.findById(id).orElseThrow(() -> new NotFoundException("invoice", id));
     }
 
     private Invoice loadForUpdate(AccountingScope scope, UUID id, long version) {

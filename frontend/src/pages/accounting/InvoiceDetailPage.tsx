@@ -13,9 +13,9 @@ import { formatDateTime, formatQty } from '../inventory/shared'
 import { MirrorOutlined } from './icons'
 import { InvoiceFormModal } from './InvoiceFormModal'
 import { PaymentModal } from './PaymentModal'
-import { DIRECTION, INVOICE_STATUS, INVOICE_TYPE, METHOD, PAYMENT_STATUS } from './labels'
+import { DIRECTION, EXPORT_STATUS, INVOICE_STATUS, INVOICE_TYPE, METHOD, PAYMENT_STATUS } from './labels'
 import { SourceLink } from './shared'
-import type { Invoice, InvoiceLine, InvoicePayment, InvoiceSummary } from './types'
+import type { ExportRow, Invoice, InvoiceLine, InvoicePayment, InvoiceSummary } from './types'
 
 /**
  * Fatura: taslakken düzenlenir ve kesilir; kesildikten sonra değişmez, yalnızca tahsil/ödeme ve iade ile kapanır.
@@ -67,6 +67,7 @@ export function InvoiceDetailPage() {
             {i.status === 'DRAFT' ? <Tag>{INVOICE_STATUS.DRAFT.label}</Tag>
               : i.paymentStatus && <Tag color={PAYMENT_STATUS[i.paymentStatus].color}>{PAYMENT_STATUS[i.paymentStatus].label}</Tag>}
             {i.overdue && <Tag color="red">Vadesi geçti</Tag>}
+            {i.status === 'ISSUED' && <ExportTag invoiceId={i.id} />}
           </Space>
         }
         extra={canEdit && (
@@ -210,6 +211,27 @@ export function InvoiceDetailPage() {
       )}
       {returning && <ReturnModal invoice={i} onClose={() => setReturning(false)} onDone={(r) => navigate(`/accounting/invoices/${r.id}`)} />}
     </Space>
+  )
+}
+
+/** Dış muhasebe programına aktarım durumu (kesimden birkaç saniye sonra oluşur). */
+function ExportTag({ invoiceId }: { invoiceId: string }) {
+  const me = useMe()
+  const enabled = can(me.data, 'ACCOUNTING_EXPORTS')
+  const exp = useQuery({
+    queryKey: ['accounting', 'exports', invoiceId],
+    queryFn: () => api.get<ExportRow>(`/api/v1/accounting/exports/${invoiceId}`),
+    enabled,
+    retry: false,
+    refetchInterval: (q) => (q.state.data?.status === 'EXPORTED' || q.state.data?.status === 'FAILED' ? false : 2000),
+  })
+  if (!enabled) return null
+  const e = exp.data
+  if (!e) return <Tag>Aktarım bekleniyor</Tag>
+  return (
+    <Link to={`/accounting/exports`}>
+      <Tag color={EXPORT_STATUS[e.status].color}>Muhasebe: {EXPORT_STATUS[e.status].label}{e.externalRef ? ` · ${e.externalRef}` : ''}</Tag>
+    </Link>
   )
 }
 

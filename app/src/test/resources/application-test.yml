@@ -16,3 +16,27 @@ management:
 motobayi:
   outbox:
     poll-interval: 200ms
+  # Testlerde simülatör kusursuz ve hızlı başlar; hata senaryolarını testler kendisi ayarlar.
+  accounting:
+    export:
+      simulator:
+        min-latency: 0ms
+        max-latency: 0ms
+        error-rate: 0
+        slow-rate: 0
+        slow-latency: 1s
+
+# Dayanıklılık testleri saniyeler değil milisaniyeler sürsün.
+resilience4j:
+  timelimiter:
+    instances:
+      accountingExport:
+        timeout-duration: 300ms
+  retry:
+    instances:
+      accountingExport:
+        wait-duration: 20ms
+  circuitbreaker:
+    instances:
+      accountingExport:
+        wait-duration-in-open-state: 2s
