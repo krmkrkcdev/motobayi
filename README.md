@@ -172,6 +172,7 @@ docker compose up -d keycloak
 - [Alan gereksinimleri ve iş kuralları](docs/gereksinimler.md)
 - [Mimari karar kayıtları (ADR)](docs/adr/README.md)
 - [Aşama belgeleri: her aşamada ne yapıldı, neden, nasıl denenir](docs/asamalar/README.md)
-- [Java teknolojileri: kodda nerede, ne iş yapıyor (diyagramlarla)](docs/java-teknolojileri.md)
+- [Sade rehber: sistem, Kafka, aşamalar, tasarım ve Java teknolojileri](docs/rehber/README.md) ([PDF](docs/rehber/MotoBayi-Rehberi.pdf))
+- [Java teknolojileri: kodda nerede, ne iş yapıyor (diyagramlarla)](docs/java-teknolojileri.md) ([PDF](docs/rehber/Java-Teknolojileri.pdf))
 - [Arayüz tasarımı: renk, yazı tipi, bileşen kuralları](docs/tasarim.md)
 - [Performans ölçümleri ve yük testi](docs/asamalar/8-performans-ve-saglamlastirma.md) (`perf/` klasörü)
