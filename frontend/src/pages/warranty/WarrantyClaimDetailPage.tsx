@@ -1,20 +1,20 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
-  Alert, App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Modal, Result, Row, Select, Space, Spin, Statistic, Table,
+  Alert, Button, Card, Col, Descriptions, Form, Input, InputNumber, Modal, Result, Row, Select, Space, Spin, Statistic, Table,
   Tag, Timeline, Typography,
 } from 'antd'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, ApiError } from '../../shared/api/http'
-import { useApiError } from '../../shared/ui/useApiError'
 import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { formatDate, formatHours, formatMoney } from '../catalog/shared'
 import { formatDateTime } from '../inventory/shared'
 import { formatKm } from '../service/shared'
 import { ACTION, CLAIM_STATUS, COVERAGE, daysLeft, DECISION } from './shared'
 import type { Claim, ClaimLine, LineDecision } from './types'
+import { useClaimMutation } from './useClaimMutation'
 import { InvoiceNotice } from '../accounting/shared'
 
 /**
@@ -115,30 +115,12 @@ function Notice({ claim: c }: { claim: Claim }) {
   return null
 }
 
-function useClaimMutation<V>(claim: Claim, fn: (v: V) => Promise<Claim>, success: (c: Claim) => string) {
-  const queryClient = useQueryClient()
-  const onError = useApiError()
-  const { message } = App.useApp()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (c) => {
-      queryClient.setQueryData(['warranty', 'claim', claim.id], c)
-      void queryClient.invalidateQueries({ queryKey: ['warranty', 'claims'] })
-      message.success(success(c))
-    },
-    onError: (e) => {
-      onError(e)
-      if (e instanceof ApiError && e.problem.status === 409) void queryClient.invalidateQueries({ queryKey: ['warranty', 'claim', claim.id] })
-    },
-  })
-}
-
 type Asking = 'submit' | 'respond' | 'request-info' | 'decision'
 
 function Actions({ claim: c, dealer, distributor }: { claim: Claim; dealer: boolean; distributor: boolean }) {
   const [asking, setAsking] = useState<Asking>()
   const close = () => setAsking(undefined)
-  const text = useClaimMutation(c,
+  const text = useClaimMutation(c.id,
     ({ action, text }: { action: 'submit' | 'respond' | 'request-info'; text?: string }) =>
       api.post<Claim>(`/api/v1/warranty/claims/${c.id}/${action}`,
         action === 'submit' ? { version: c.version, note: text } : { version: c.version, text }),
@@ -193,7 +175,7 @@ interface DecisionForm {
  */
 function DecisionModal({ claim: c, onClose }: { claim: Claim; onClose: () => void }) {
   const [form] = Form.useForm<DecisionForm>()
-  const decide = useClaimMutation(c,
+  const decide = useClaimMutation(c.id,
     (v: DecisionForm) => api.post<Claim>(`/api/v1/warranty/claims/${c.id}/decision`, { ...v, version: c.version }),
     (x) => `Karar kaydedildi: ${CLAIM_STATUS[x.status].label}`)
   const initial: DecisionForm = {
