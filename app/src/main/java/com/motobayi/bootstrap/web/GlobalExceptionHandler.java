@@ -9,6 +9,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -54,6 +55,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DomainException.class)
     ProblemDetail domain(DomainException ex) {
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, ex.code(), ex.getMessage());
+    }
+
+    /** Yükleme sınırı (spring.servlet.multipart) aşıldı: dosya uygulamaya hiç ulaşmadan reddedilir. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail tooLarge(MaxUploadSizeExceededException ex) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "upload.too-large", "Dosya çok büyük (en fazla 10 MB)");
     }
 
     /** Bean Validation hataları: alan bazında liste döneriz ki form ilgili alanı işaretleyebilsin. */

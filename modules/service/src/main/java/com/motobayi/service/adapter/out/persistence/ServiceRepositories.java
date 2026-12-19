@@ -6,6 +6,7 @@ import com.motobayi.service.application.port.WorkOrderRepository;
 import com.motobayi.service.domain.Customer;
 import com.motobayi.service.domain.Vehicle;
 import com.motobayi.service.domain.WorkOrder;
+import com.motobayi.service.domain.WorkOrderLine;
 import com.motobayi.service.domain.WorkOrderStatus;
 import com.motobayi.shared.domain.ConcurrencyConflictException;
 import com.motobayi.shared.domain.Money;
@@ -19,6 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -160,6 +162,35 @@ class WorkOrderRepositoryAdapter implements WorkOrderRepository {
         }
         entity.apply(w, clock.instant());
         return jpa.saveAndFlush(entity).toDomain();
+    }
+
+    @Override
+    public List<HistoryEntry> history(UUID vehicleId) {
+        Map<UUID, List<HistoryLine>> lines = new HashMap<>();
+        jdbc.sql("""
+                        select l.work_order_id, l.type, l.code, l.name, l.quantity, l.payer
+                        from work_order_line l join work_order w on w.id = l.work_order_id
+                        where w.vehicle_id = :vehicle and w.status in ('COMPLETED', 'DELIVERED')
+                        order by l.work_order_id, l.position""")
+                .param("vehicle", vehicleId)
+                .query((rs, n) -> {
+                    lines.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>())
+                            .add(new HistoryLine(WorkOrderLine.Type.valueOf(rs.getString("type")), rs.getString("code"),
+                                    rs.getString("name"), rs.getBigDecimal("quantity"), "WARRANTY".equals(rs.getString("payer"))));
+                    return null;
+                }).list();
+        return jdbc.sql("""
+                        select id, number, dealer_id, created_at, closed_at, km, complaint from work_order
+                        where vehicle_id = :vehicle and status in ('COMPLETED', 'DELIVERED')
+                        order by km desc, created_at desc""")
+                .param("vehicle", vehicleId)
+                .query((rs, n) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    return new HistoryEntry(id, rs.getString("number"), rs.getObject("dealer_id", UUID.class),
+                            rs.getTimestamp("created_at").toInstant(),
+                            rs.getTimestamp("closed_at") == null ? null : rs.getTimestamp("closed_at").toInstant(),
+                            rs.getInt("km"), rs.getString("complaint"), lines.getOrDefault(id, List.of()));
+                }).list();
     }
 
     @Override

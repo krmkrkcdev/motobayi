@@ -16,3 +16,4 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0009](0009-katalog-modeli.md) | Katalog modeli: kiracı kapsamı, işçilik fiyatı, garanti kuralları | Kabul edildi |
 | [0010](0010-stok-modeli.md) | Stok modeli: defter, FIFO, satır kilidi, transfer | Kabul edildi |
 | [0011](0011-is-emri-modeli.md) | İş emri modeli: durum akışı, fiyat kopyası, karma ödeme, stok bağlantısı | Kabul edildi |
+| [0012](0012-on-onay-fotograf-servis-gecmisi.md) | Distribütör ön onayı, fotoğraf deposu ve servis geçmişi | Kabul edildi |

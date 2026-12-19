@@ -8,6 +8,8 @@ import com.motobayi.service.adapter.in.web.Dtos.RegisterVehicleRequest;
 import com.motobayi.service.adapter.in.web.Dtos.VehicleDto;
 import com.motobayi.service.application.CustomerService;
 import com.motobayi.service.application.VehicleService;
+import com.motobayi.service.application.WorkOrderService;
+import com.motobayi.service.adapter.in.web.Dtos.HistoryDto;
 import com.motobayi.service.domain.ServiceScope;
 import com.motobayi.shared.domain.DomainException;
 import com.motobayi.shared.paging.PageQuery;
@@ -35,11 +37,14 @@ class VehicleController {
 
     private final VehicleService vehicles;
     private final CustomerService customers;
+    private final WorkOrderService workOrders;
     private final CurrentUserProvider currentUser;
 
-    VehicleController(VehicleService vehicles, CustomerService customers, CurrentUserProvider currentUser) {
+    VehicleController(VehicleService vehicles, CustomerService customers, WorkOrderService workOrders,
+                      CurrentUserProvider currentUser) {
         this.vehicles = vehicles;
         this.customers = customers;
+        this.workOrders = workOrders;
         this.currentUser = currentUser;
     }
 
@@ -47,6 +52,13 @@ class VehicleController {
     @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:VIEW')")
     VehicleDto byVin(@PathVariable String vin) {
         return VehicleDto.of(vehicles.findByVin(scope(), vin));
+    }
+
+    /** Aracın markanın ağındaki tüm bayilerde gördüğü servis (fiyatsız, müşterisiz özet). */
+    @GetMapping("/vehicles/{id}/history")
+    @PreAuthorize("hasAuthority('SERVICE_WORK_ORDERS:VIEW')")
+    List<HistoryDto> history(@PathVariable UUID id) {
+        return workOrders.history(scope(), id).stream().map(HistoryDto::of).toList();
     }
 
     @PostMapping("/vehicles")

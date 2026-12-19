@@ -1,5 +1,8 @@
 package com.motobayi.service.adapter.out.persistence;
 
+import com.motobayi.service.domain.DistributorReview;
+import com.motobayi.service.domain.PhotoPolicy;
+import com.motobayi.service.domain.ServiceRules;
 import com.motobayi.service.domain.WorkOrder;
 import com.motobayi.service.domain.WorkOrderLine;
 import com.motobayi.service.domain.WorkOrderStatus;
@@ -35,9 +38,18 @@ class WorkOrderEntity {
     private UUID warehouseId;
     private int km;
     private String complaint;
+    private boolean preApprovalRequired;
+    @Enumerated(EnumType.STRING)
+    private PhotoPolicy photoPolicy;
     private String diagnosis;
     @Enumerated(EnumType.STRING)
     private WorkOrderStatus status;
+    /** Distribütörün son kararı; null = karar yok. */
+    private Boolean distributorApproved;
+    private UUID distributorReviewerId;
+    private String distributorReviewerName;
+    private String distributorReviewNote;
+    private Instant distributorReviewedAt;
     private String customerApprovedBy;
     private Instant customerApprovedAt;
     private String cancelReason;
@@ -71,6 +83,8 @@ class WorkOrderEntity {
         e.warehouseId = w.warehouseId();
         e.km = w.km();
         e.complaint = w.complaint();
+        e.preApprovalRequired = w.rules().preApprovalRequired();
+        e.photoPolicy = w.rules().photoPolicy();
         e.createdAt = w.createdAt();
         e.createdBy = w.createdBy();
         e.apply(w, now);
@@ -80,6 +94,12 @@ class WorkOrderEntity {
     void apply(WorkOrder w, Instant now) {
         diagnosis = w.diagnosis();
         status = w.status();
+        DistributorReview r = w.distributorReview();
+        distributorApproved = r == null ? null : r.approved();
+        distributorReviewerId = r == null ? null : r.reviewerId();
+        distributorReviewerName = r == null ? null : r.reviewerName();
+        distributorReviewNote = r == null ? null : r.note();
+        distributorReviewedAt = r == null ? null : r.at();
         customerApprovedBy = w.customerApprovedBy();
         customerApprovedAt = w.customerApprovedAt();
         cancelReason = w.cancelReason();
@@ -112,8 +132,12 @@ class WorkOrderEntity {
     }
 
     WorkOrder toDomain() {
-        return new WorkOrder(id, number, dealerId, distributorId, vehicleId, customerId, warehouseId, km, complaint, diagnosis,
-                status, lines.stream().map(WorkOrderLineEntity::toDomain).toList(), customerApprovedBy, customerApprovedAt,
+        DistributorReview review = distributorApproved == null ? null
+                : new DistributorReview(distributorApproved, distributorReviewerId, distributorReviewerName, distributorReviewNote,
+                distributorReviewedAt);
+        return new WorkOrder(id, number, dealerId, distributorId, vehicleId, customerId, warehouseId, km, complaint,
+                new ServiceRules(preApprovalRequired, photoPolicy), diagnosis, status,
+                lines.stream().map(WorkOrderLineEntity::toDomain).toList(), review, customerApprovedBy, customerApprovedAt,
                 cancelReason, createdAt, createdBy, closedAt, version());
     }
 }
