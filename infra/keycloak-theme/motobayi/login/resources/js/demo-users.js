@@ -7,42 +7,12 @@
 (() => {
   const PASSWORD = 'Test1234!'
 
-  const GROUPS = [
-    {
-      title: 'Platform', note: 'Sistemi işleten taraf',
-      users: [
-        ['admin', 'Platform Yöneticisi', 'Distribütör, bayi, kullanıcı ve rolleri yönetir. Stok ve cari kaydı açamaz.'],
-      ],
-    },
-    {
-      title: 'Anadolu Moto Dağıtım', note: 'Distribütör',
-      users: [
-        ['anadolu.admin', 'Distribütör Yöneticisi', 'Marka, model, parça ve depo açar; mal kabul yapar, bayilere sevk eder.'],
-        ['anadolu.garanti', 'Garanti Uzmanı', 'Bayilerin garanti başvurularını ve ön onay isteklerini karara bağlar.'],
-      ],
-    },
-    {
-      title: 'Kadıköy Motor', note: 'Bayi · Anadolu ve Ege',
-      users: [
-        ['kadikoy.sahip', 'Bayi Sahibi', 'Bayinin bütün işlerini görür: servis, garanti, stok, muhasebe, rapor.'],
-        ['kadikoy.danisman', 'Servis Danışmanı', 'Müşteriyi karşılar, iş emri açar, garanti başvurusu yapar.'],
-        ['kadikoy.teknisyen', 'Teknisyen', 'İş emirlerinde çalışır, parça kataloğuna bakar.'],
-        ['kadikoy.depo', 'Depo Sorumlusu', 'Stoğu izler, gelen malı teslim alır, depolar arası transfer yapar.'],
-        ['kadikoy.muhasebe', 'Muhasebe', 'Cari açar, fatura keser, tahsilat ve ödeme girer.'],
-      ],
-    },
-    {
-      title: 'Ege Motor Distribütörlük', note: 'Distribütör',
-      users: [
-        ['ege.admin', 'Distribütör Yöneticisi', 'İkinci distribütör. Kataloğu ve stoğu Anadolu’dan tamamen ayrıdır.'],
-      ],
-    },
-    {
-      title: 'Bornova Moto', note: 'Bayi · yalnızca Ege',
-      users: [
-        ['bornova.sahip', 'Bayi Sahibi', 'Başka bir bayi. Kadıköy’ün kayıtlarını göremez.'],
-      ],
-    },
+  // Her seviyeden bir örnek yeter; diğer demo kullanıcılar README'de.
+  const USERS = [
+    ['admin', 'Platform yöneticisi', 'Distribütör, bayi ve kullanıcı ekler'],
+    ['anadolu.admin', 'Distribütör', 'Marka, parça ve stok girer, bayiye mal gönderir'],
+    ['kadikoy.sahip', 'Bayi sahibi', 'Servis, stok, cari ve faturaları yönetir'],
+    ['kadikoy.teknisyen', 'Bayi teknisyeni', 'Yalnızca iş emirlerini ve parça kataloğunu görür'],
   ]
 
   const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
@@ -68,33 +38,21 @@
 
     const panel = el('section', 'demo-users')
     panel.setAttribute('aria-label', 'Demo kullanıcılar')
-    const head = el('div', 'demo-users__head')
-    const groups = el('div', 'demo-users__groups')
-    const hint = el('p', 'demo-users__hint', 'Girmek istediğiniz kullanıcıya tıklayın. Hepsinin şifresi: ')
+    const hint = el('p', 'demo-users__hint', 'Birine tıklayın, o kullanıcıyla girilir. Ortak şifre: ')
     hint.append(el('code', 'demo-users__password', PASSWORD))
-    head.append(el('h2', 'demo-users__title', 'Demo kullanıcılar'), hint)
-    panel.append(head)
+    panel.append(el('h2', 'demo-users__title', 'Demo kullanıcılar'), hint)
 
-    for (const group of GROUPS) {
-      const section = el('div', `demo-users__group demo-users__group--${Math.min(group.users.length, 3)}`)
-      const title = el('h3', 'demo-users__org', group.title)
-      title.append(el('span', 'demo-users__note', group.note))
-      const list = el('div', 'demo-users__list')
-      for (const [username, role, description] of group.users) {
-        const button = el('button', 'demo-user')
-        button.type = 'button'
-        button.append(
-          el('span', 'demo-user__role', role),
-          el('span', 'demo-user__description', description),
-          el('span', 'demo-user__name', username),
-        )
-        button.addEventListener('click', () => signIn(form, username))
-        list.append(button)
-      }
-      section.append(title, list)
-      groups.append(section)
+    for (const [username, role, description] of USERS) {
+      const button = el('button', 'demo-user')
+      button.type = 'button'
+      button.append(
+        el('span', 'demo-user__role', role),
+        el('span', 'demo-user__description', description),
+        el('span', 'demo-user__name', username),
+      )
+      button.addEventListener('click', () => signIn(form, username))
+      panel.append(button)
     }
-    panel.append(groups)
     main.after(panel)
     document.body.classList.add('has-demo-users')
   }
