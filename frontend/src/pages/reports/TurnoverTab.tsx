@@ -45,7 +45,7 @@ export function TurnoverTab() {
       <Col span={24}>
         <ChartCard title="Aylık ciro" empty={r?.invoices === 0}>
           <ResponsiveContainer>
-            <AreaChart data={series} margin={{ right: 8 }}>
+            <AreaChart data={series} margin={{ top: 12, right: 8 }}>
               <defs>
                 <linearGradient id="turnover" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={COLORS.primary} stopOpacity={0.35} />

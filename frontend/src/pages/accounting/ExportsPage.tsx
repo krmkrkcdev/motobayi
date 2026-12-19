@@ -111,7 +111,7 @@ export function ExportsPage() {
             { title: 'Cari', dataIndex: 'counterpartyName', width: 220, ellipsis: true },
             { title: 'Tutar', dataIndex: 'gross', width: 130, align: 'right' as const, render: formatMoney },
             {
-              title: 'Durum', dataIndex: 'status', width: 130,
+              title: 'Durum', fixed: 'right' as const, dataIndex: 'status', width: 130,
               render: (s: ExportStatus) => <Tag color={EXPORT_STATUS[s].color}>{EXPORT_STATUS[s].label}</Tag>,
             },
             { title: 'Deneme', dataIndex: 'attempts', width: 80, align: 'right' as const },

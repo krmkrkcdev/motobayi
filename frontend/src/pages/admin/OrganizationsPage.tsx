@@ -26,7 +26,7 @@ export function OrganizationsPage() {
   const rows = organizations.data?.filter((o) => filter === 'ALL' || o.type === filter)
 
   return (
-    <Card
+    <Card className="page-card"
       title="Organizasyonlar"
       extra={editable && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni organizasyon</Button>}
     >

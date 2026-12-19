@@ -18,7 +18,7 @@ export function ModelsPage() {
   const [modelModal, setModelModal] = useState<{ brand: Brand; model?: VehicleModel }>()
 
   return (
-    <Card
+    <Card className="page-card"
       title="Marka ve Modeller"
       extra={
         <Space>

@@ -43,7 +43,7 @@ export function TransfersPage() {
   })
 
   return (
-    <Card
+    <Card className="page-card"
       title="Transferler"
       extra={canEdit && <Button type="primary" icon={<SwapOutlined />} onClick={() => setCreating(true)}>Yeni transfer</Button>}
     >
@@ -73,7 +73,7 @@ export function TransfersPage() {
           },
           { title: 'Tutar', dataIndex: 'totalPrice', align: 'right', width: 130, render: formatMoney },
           {
-            title: 'Durum',
+            title: 'Durum', fixed: 'right' as const,
             dataIndex: 'status',
             width: 130,
             render: (s: Transfer['status']) => <Tag color={TRANSFER_STATUS[s].color}>{TRANSFER_STATUS[s].label}</Tag>,
