@@ -20,7 +20,7 @@ Diyagramlar Mermaid ile çizildi; GitHub bunları doğrudan çizer.
 13. [Zamanlanmış işler (@Scheduled)](#13-zamanlanmış-işler)
 14. [Gözlemlenebilirlik: Micrometer, OpenTelemetry](#14-gözlemlenebilirlik)
 15. [OpenAPI (springdoc)](#15-openapi)
-16. [Test: JUnit 5, AssertJ, Testcontainers, ArchUnit](#16-test)
+16. [Test: JUnit 6, AssertJ, Testcontainers, ArchUnit](#16-test)
 17. [Bir isteğin yolculuğu (hepsi bir arada)](#17-bir-isteğin-yolculuğu)
 18. [Özet tablo](#18-özet-tablo)
 
@@ -30,7 +30,7 @@ Diyagramlar Mermaid ile çizildi; GitHub bunları doğrudan çizer.
 
 ```mermaid
 flowchart TB
-    UI["React arayüz"] -->|"HTTPS + JWT"| WEB
+    UI["React arayüz"] -->|"HTTP + JWT"| SEC
 
     subgraph APP["Spring Boot 4 uygulaması (tek JAR, Java 21)"]
         direction LR
@@ -38,7 +38,7 @@ flowchart TB
         SEC["Spring Security<br/>JWT, @PreAuthorize,<br/>istek sınırı"]
         MOD["İş modülleri<br/>identity, catalog, inventory, service,<br/>warranty, accounting, reporting"]
         MSG["platform/messaging<br/>outbox, relay, idempotency"]
-        WEB --> SEC --> MOD --> MSG
+        SEC --> WEB --> MOD --> MSG
     end
 
     MOD -->|"JPA / JDBC"| PG[("PostgreSQL 17<br/>Flyway şeması")]
@@ -46,12 +46,14 @@ flowchart TB
     MOD -->|"AWS SDK v2"| S3[("S3 / SeaweedFS")]
     MSG -->|"KafkaTemplate"| KF[["Kafka"]]
     KF -->|"@KafkaListener"| MOD
-    MOD -->|"Resilience4j"| EXT["Dış muhasebe"]
+    MOD -->|"Resilience4j"| EXT["Dış muhasebe<br/>(simülatör)"]
     SEC -->|"JWKS"| KC["Keycloak"]
     APP -.->|"OTLP"| OBS["Grafana LGTM"]
 ```
 
-Uygulama **tek bir Spring Boot süreci**. İçeride modüller birbirinden ayrık, dışarıda altı altyapı bileşeni var.
+Uygulama **tek bir Spring Boot süreci**. İçeride modüller birbirinden ayrık, dışarıda altı altyapı bileşeni var
+(PostgreSQL, Redis, Kafka, S3, Keycloak, Grafana). Dış muhasebe sistemi gerçek değil, uygulama içindeki bir simülatör
+(`SimulatedAccountingSystem`).
 Aşağıdaki her başlık bu resmin bir parçasını büyütüyor.
 
 ---
@@ -94,7 +96,7 @@ Yaklaşık **90 dosyada** `record` var: DTO'lar, olaylar, değer nesneleri, rapo
 |---|---|
 | [`accounting/adapter/in/web/Dtos.java`](../modules/accounting/src/main/java/com/motobayi/accounting/adapter/in/web/Dtos.java) | İstek/yanıt gövdeleri; alanlarda `@NotEmpty`, `@Size` |
 | [`reporting/application/port/ReportQueries.java`](../modules/reporting/src/main/java/com/motobayi/reporting/application/port/ReportQueries.java) | Rapor satırları (`WarrantyMonth`, `TurnoverParty`...) |
-| [`reporting/application/ReportScope.java`](../modules/reporting/src/main/java/com/motobayi/reporting/application/ReportScope.java) | Kim hangi veriyi görür: `platform()`, `distributor()`, `dealer()` fabrika metotları |
+| [`reporting/application/ReportScope.java`](../modules/reporting/src/main/java/com/motobayi/reporting/application/ReportScope.java) | Kim hangi veriyi görür: `platform()`, `distributor()`, `dealer()` soru metotları (kapsam bu türden mi?) |
 
 ### 2.3 Switch ifadeleri ve pattern matching
 ```java
@@ -107,7 +109,8 @@ return switch (this) {
 // shared/domain/Money.java: instanceof ile tip kontrolü ve değişken bağlama tek adımda
 return o instanceof Money m && amount.equals(m.amount) && currency.equals(m.currency);
 ```
-Switch ifadesi enum'un tüm değerlerini kapsamazsa derleyici hata verir: yeni bir fatura türü eklenince unutulan yer kalmaz.
+`default` dalı olmayan bir switch ifadesi enum'un tüm değerlerini kapsamazsa derleyici hata verir: yeni bir fatura türü
+eklenince `mirror()` derlenmez, unutulmaz. (`default` yazılan switch'lerde bu koruma yoktur.)
 
 ---
 
@@ -129,21 +132,25 @@ flowchart TB
         MS["messaging<br/>Outbox, Relay, ProcessedEvents"]
     end
     APPM --> Modules
-    SRV -->|"api paketi"| INV
-    SRV -->|"api paketi"| CAT
-    WAR -->|"api paketi"| CAT
+    INV & SRV & WAR --> CAT
+    SRV --> INV
+    WAR --> SRV
+    ACC --> INV & SRV & WAR
+    CAT & INV & SRV & WAR & ACC & REP --> ID
     Modules --> SK
     SRV & WAR & ACC & INV --> MS
 ```
 
+Modüller arasındaki her ok, yalnızca hedef modülün `api` paketine gider.
+
 | Spring Boot starter | Hangi modül | Ne için |
 |---|---|---|
-| `webmvc`, `validation` | 7 iş modülü | REST uçları, girdi doğrulama |
+| `webmvc`, `validation` | 7 iş modülü (`validation` reporting'de yok) | REST uçları, girdi doğrulama |
 | `security`, `oauth2-resource-server` | identity (+ her modülde `@PreAuthorize`) | JWT doğrulama, yetki |
 | `data-jpa` | identity, catalog, service, warranty | Zengin, ilişkili kayıtlar (rol-yetki, iş emri-satır) |
-| `jdbc` | inventory, accounting, reporting, messaging | Kilit, toplu güncelleme, rapor SQL'i |
+| `jdbc` | inventory, accounting, reporting, messaging (service'te fotoğraf kayıtları da JDBC ile) | Kilit, toplu güncelleme, rapor SQL'i |
 | `flyway` | app | Şema sürümleme |
-| `data-redis`, `cache` | app, identity | Oturum bilgisi önbelleği |
+| `data-redis`, `cache` | identity (ayarı app'teki `CacheConfig`'de) | Kullanıcı ve yetki önbelleği |
 | `kafka` | platform/messaging | Olay yayını ve tüketimi |
 | `restclient` | identity | Keycloak yönetim API'si |
 | `opentelemetry`, `actuator` | app | İz, metrik, sağlık |
@@ -153,7 +160,7 @@ flowchart TB
 ## 4. Hexagonal mimari ve ArchUnit
 
 Her modül aynı üç katmana ayrılır ([ADR-0003](adr/0003-hexagonal-ve-modul-sinirlari.md)). **Bağımlılık hep içe doğru:** domain hiçbir şeyi bilmez, uygulama katmanı yalnızca
-"port" denen arayüzleri bilir, adaptörler bu arayüzleri uygular.
+"port" denen arayüzleri bilir, adaptörler bu arayüzleri uygular. (`reporting` yalnızca okuma yaptığı için onda `domain` paketi yok.)
 
 ```mermaid
 flowchart LR
@@ -185,11 +192,13 @@ flowchart LR
 
 | Kural | Anlamı |
 |---|---|
-| `domainIsFrameworkFree` | domain paketi Spring, JPA, Jackson'a bağımlı olamaz |
+| `domainIsFrameworkFree` | domain paketi Spring, JPA, Hibernate ve `com.fasterxml.jackson` paketlerine bağımlı olamaz |
 | `domainDoesNotDependOnOuterLayers` | domain, application/adapter'ı bilemez |
 | `applicationDoesNotDependOnAdapters` | servis, somut adaptörü değil portu bilir |
 | `sharedKernelDependsOnNoBusinessModule` | ortak çekirdek hiçbir iş modülüne bağlı olamaz |
-| modüller arası | bir modül diğerine yalnızca `com.motobayi.<modül>.api` paketinden erişebilir |
+| `platformDependsOnNoBusinessModule` | mesajlaşma altyapısı iş modüllerini tanımaz |
+| `modulesTalkOnlyThroughPublicApi` | bir modül diğerine yalnızca `com.motobayi.<modül>.api` paketinden erişebilir |
+| `modulesAreFreeOfCycles` | modüller arasında döngüsel bağımlılık olamaz |
 
 Biri kuralı bozarsa `./mvnw verify` kırmızı olur: mimari belge değil, test.
 
@@ -205,27 +214,31 @@ sequenceDiagram
     participant S as Service
     participant H as GlobalExceptionHandler
     B->>C: POST /api/v1/accounting/invoices (JSON)
-    C->>V: @Valid InvoiceRequest
+    C->>V: @Valid CreateInvoiceRequest
     alt geçersiz
         V-->>H: MethodArgumentNotValidException
         H-->>B: 400 application/problem+json (alan hataları)
+    else iş kuralı ihlali
+        C->>S: fatura oluştur
+        S-->>H: DomainException("invoice.invalid-term")
+        H-->>B: 422 problem+json {code, title, detail}
     else geçerli
-        C->>S: create(...)
-        S-->>C: Invoice
+        C->>S: fatura oluştur
+        S-->>C: fatura
         C-->>B: 201 + gövde
     end
-    S--)H: DomainException("invoice.not-draft")
-    H-->>B: 422 problem+json {code, title, detail}
 ```
 
 | Nerede | Ne yapıyor |
 |---|---|
-| `*/adapter/in/web/*Controller*.java` | `@RestController`; sınıf düzeyinde `@PreAuthorize` |
+| `*/adapter/in/web/*Controller*.java` | `@RestController`; metotlarda `@PreAuthorize` (yalnızca `ReportController`'da sınıf düzeyinde) |
 | `*/adapter/in/web/Dtos.java` | İstek record'ları + `@NotBlank`, `@Size`, `@Valid List<...>` |
 | [`GlobalExceptionHandler.java`](../app/src/main/java/com/motobayi/bootstrap/web/GlobalExceptionHandler.java) | `@RestControllerAdvice`: `DomainException` (iş kuralı) → 422, `NotFoundException` → 404, `ForbiddenException` → 403, iyimser kilit çakışması → 409, doğrulama → 400; hepsi RFC 9457 `ProblemDetail` |
 | [`shared/domain/DomainException.java`](../platform/shared-kernel/src/main/java/com/motobayi/shared/domain/DomainException.java) | Makinenin okuyacağı `code` (`invoice.not-draft`) + insanın okuyacağı mesaj |
 
-Frontend hata kodunu (`code`) okur; mesajı değil. Böylece metin değişse de davranış bozulmaz.
+Frontend bütün hataları tek tipten okur ([`http.ts`](../frontend/src/shared/api/http.ts) `ApiError`): kullanıcıya `detail` metnini,
+form alanlarına `errors` listesini gösterir, davranışa HTTP durum koduna göre karar verir (ör. 409'da kaydı yeniden yükler).
+`code` sözleşmede hazır durur; testler ve başka istemciler metne bağlanmadan hatayı ayırt edebilir.
 
 ---
 
@@ -237,33 +250,33 @@ sequenceDiagram
     participant KC as Keycloak
     participant F as Security filtre zinciri
     participant RL as ApiRateLimitFilter
-    participant R as Redis (principal cache)
+    participant R as Redis (principals cache)
     participant C as Controller
-    B->>KC: giriş (OIDC authorization code)
+    B->>KC: giriş (OIDC authorization code + PKCE)
     KC-->>B: access token (JWT)
     B->>F: GET /api/v1/... Authorization: Bearer
-    F->>F: imza + süre (JWKS)
+    F->>F: imza (JWKS), süre ve yayıncı (iss)
     F->>R: JwtUserAuthenticationConverter → PrincipalService.load(userId)
     R-->>F: CurrentUser (kurum, rol, sayfa yetkileri)
     F->>RL: kullanıcı başına sınır (100/sn)
     alt sınır aşıldı
         RL-->>B: 429 + Retry-After
     else
-        RL->>C: @PreAuthorize("hasAuthority('INVOICES:EDIT')")
+        RL->>C: @PreAuthorize("hasAuthority('ACCOUNTING_INVOICES:VIEW')")
         C-->>B: 200 + güvenlik başlıkları (CSP, X-Frame-Options...)
     end
 ```
 
 | Nerede | Ne yapıyor |
 |---|---|
-| [`SecurityConfig.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/in/security/SecurityConfig.java) | Durumsuz (stateless) API, `oauth2ResourceServer().jwt()`, CORS, güvenlik başlıkları, istek sınırı filtresi |
-| `JwtUserAuthenticationConverter` | JWT'deki kullanıcıyı veritabanındaki kullanıcıya çevirir; yetkiler `SAYFA:SEVİYE` biçiminde |
+| [`SecurityConfig.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/in/security/SecurityConfig.java) | Durumsuz (stateless) API, `oauth2ResourceServer().jwt()`, güvenlik başlıkları, istek sınırı filtresi. CORS ayarı yok: yerelde Vite `/api` isteklerini backend'e aktarır (aynı kaynak) |
+| [`JwtUserAuthenticationConverter.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/in/security/JwtUserAuthenticationConverter.java) | JWT'deki kullanıcıyı veritabanındaki kullanıcıya çevirir; yetkiler `SAYFA:SEVİYE` biçiminde |
 | [`PrincipalService.java`](../modules/identity/src/main/java/com/motobayi/identity/application/PrincipalService.java) | Kullanıcı + kurum + yetki; Redis'te 10 dk saklanır |
 | `@PreAuthorize` | Controller'larda sayfa yetkisi (`VIEW` < `EDIT` < `APPROVE`) |
-| `Scopes.java` (her modül) | Kiracı izolasyonu: bayi kendi verisini, distribütör bağlı bayilerini, platform hepsini görür |
+| `*Scope` sınıfları (`CatalogScope`, `InventoryScope`, `ServiceScope`, `WarrantyScope`, `AccountingScope`, `ReportScope`) | Kiracı izolasyonu. Kural modüle göre değişir; genel olarak bayi kendi verisini, distribütör bağlı bayilerini, platform hepsini görür |
 | [`ApiRateLimitFilter.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/in/security/ApiRateLimitFilter.java) | Resilience4j RateLimiter, kullanıcı başına |
 | [`ProblemJsonSecurityHandlers.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/in/security/ProblemJsonSecurityHandlers.java) | 401/403/429'u da Problem Details olarak yazar (bu hatalar MVC'ye ulaşmaz) |
-| [`KeycloakIdentityProvider.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/out/keycloak/KeycloakIdentityProvider.java) | `RestClient` ile Keycloak'ta kullanıcı açma, parola sıfırlama |
+| [`KeycloakIdentityProvider.java`](../modules/identity/src/main/java/com/motobayi/identity/adapter/out/keycloak/KeycloakIdentityProvider.java) | `RestClient` ile Keycloak'ta kullanıcı açma, silme, etkinleştirme ve pasifleştirme |
 
 **Neden yetki JWT'de değil?** Rol değişince token süresi dolana kadar eski yetki geçerli kalırdı. Yetkiler veritabanından
 okunur, Redis'te saklanır, rol değişince `@CacheEvict` ile silinir ([ADR-0008](adr/0008-kimlik-ve-yetkilendirme.md)).
@@ -301,7 +314,7 @@ flowchart LR
 - [`JdbcStockStore.lock(keys)`](../modules/inventory/src/main/java/com/motobayi/inventory/adapter/out/persistence/JdbcStockStore.java): aynı parçayı aynı anda iki iş emri düşmeye çalışırsa biri bekler; negatif stok oluşmaz ([ADR-0010](adr/0010-stok-modeli.md)).
 - [`Fifo.consume(lots, quantity)`](../modules/inventory/src/main/java/com/motobayi/inventory/domain/Fifo.java): saf Java; en eski lottan başlayarak maliyet katmanları döner.
 - [`JdbcReportQueries`](../modules/reporting/src/main/java/com/motobayi/reporting/adapter/out/persistence/JdbcReportQueries.java): kapsam (`ReportScope`) koşulunu SQL'e ekler.
-- `*Entity.java`'larda `@Version long version`: istemci de bu sürümü geri gönderir (`InvoiceRequest.version`).
+- `*Entity.java`'larda `@Version Long version`: istemci de gördüğü sürümü geri gönderir (ör. iş emrinde `ActionRequest.version`); eskiyse 409 döner.
 
 ---
 
@@ -321,7 +334,7 @@ flowchart LR
         A["accounting V06xx"]
         R["reporting V07xx<br/>materialized view"]
     end
-    subgraph Seed["classpath:db/seed/* (yalnızca dev)"]
+    subgraph Seed["classpath:db/seed/* (dev ve test)"]
         X["V9xxx sentetik veri"]
     end
     Classpath --> FW["Flyway<br/>(açılışta)"]
@@ -331,7 +344,7 @@ flowchart LR
 
 - Her modül kendi numara aralığını kullanır: çakışma olmaz, modülün tabloları kendi klasöründe durur.
 - Uygulanmış bir migration **asla değiştirilmez**; düzeltme yeni bir migration'dır.
-- Sentetik veri yalnızca `dev` profilinde (`V9xxx`), testlerde ve üretimde yüklenmez.
+- Sentetik veri (`V9xxx`) `dev` ve `test` profillerinde yüklenir; varsayılan ayarda (üretim) yüklenmez.
 - Örnek: [`V0700__report_read_models.sql`](../modules/reporting/src/main/resources/db/migration/reporting/V0700__report_read_models.sql), [`V0402__search_indexes.sql`](../modules/service/src/main/resources/db/migration/service/V0402__search_indexes.sql) (trigram indeks).
 
 ---
@@ -345,11 +358,11 @@ sequenceDiagram
     participant R as Redis
     participant DB as PostgreSQL
     F->>P: load(userId)
-    P->>R: GET principal::userId
+    P->>R: GET motobayi::principals::{userId}
     alt cache'te var (çoğu istek)
         R-->>P: CurrentUser
     else yok
-        P->>DB: kullanıcı + kurum + rol + yetkiler (4 tablo)
+        P->>DB: kullanıcı + kurum + bağlı kurumlar + rol yetkileri
         P->>R: SET (10 dk)
     end
     Note over P,R: Rol/yetki değişince @CacheEvict → bir sonraki istek taze okur
@@ -357,10 +370,10 @@ sequenceDiagram
 
 | Nerede | Ne yapıyor |
 |---|---|
-| [`PrincipalService.java`](../modules/identity/src/main/java/com/motobayi/identity/application/PrincipalService.java) | `@Cacheable(cacheNames = "principal", key = "#userId")` |
-| [`CacheConfig.java`](../app/src/main/java/com/motobayi/bootstrap/cache/CacheConfig.java) | Redis serileştirme, 10 dk TTL; uygulama açılışında principal cache'i temizlenir (sınıf yapısı değişmiş olabilir) |
+| [`PrincipalService.java`](../modules/identity/src/main/java/com/motobayi/identity/application/PrincipalService.java) | `@Cacheable(cacheNames = CACHE, key = "#userId", unless = "#result == null")`; `CACHE = "principals"` |
+| [`CacheConfig.java`](../app/src/main/java/com/motobayi/bootstrap/cache/CacheConfig.java) | 10 dk TTL, `motobayi::` öneki, `transactionAware` (temizleme commit'ten sonra uygulanır); açılışta `principals` temizlenir, çünkü yeni migration'lar yetkileri değiştirmiş olabilir |
 
-Ölçüm: `/me` ucu (her sayfa açılışında çağrılır) saniyede ~870 istek, p95 36 ms ([aşama 8](asamalar/8-performans-ve-saglamlastirma.md)).
+Ölçüm: `/me` ucu (uygulama açılışında menü ve yetkiler için çağrılır) saniyede ~870 istek, p95 36 ms ([aşama 8](asamalar/8-performans-ve-saglamlastirma.md)).
 
 ---
 
@@ -368,7 +381,7 @@ sequenceDiagram
 
 **Sorun:** "Veritabanına yaz, sonra Kafka'ya gönder" iki ayrı sistem. Arada uygulama çökerse ya olay kaybolur ya da
 veritabanı geri alınmışken olay gitmiş olur.
-**Çözüm:** Olay, iş verisiyle **aynı transaction'da** `outbox` tablosuna yazılır. Ayrı bir döngü (relay) yayınlanmamış
+**Çözüm:** Olay, iş verisiyle **aynı transaction'da** `outbox_event` tablosuna yazılır. Ayrı bir döngü (relay) yayınlanmamış
 satırları okuyup Kafka'ya gönderir. Tüketici tarafında `processed_event` tablosu aynı olayın iki kez işlenmesini engeller.
 
 ```mermaid
@@ -380,7 +393,7 @@ sequenceDiagram
     participant K as Kafka
     participant L as WorkOrderCompletedListener (warranty)
     participant A as InvoiceDraftListeners (accounting)
-    WS->>DB: tek transaction: iş emri = COMPLETED + INSERT outbox
+    WS->>DB: tek transaction: iş emri = COMPLETED + INSERT outbox_event
     RL->>DB: SELECT ... WHERE published_at IS NULL FOR UPDATE SKIP LOCKED
     RL->>K: send(motobayi.service.work-order-completed, key = iş emri id)
     RL->>DB: published_at = now()
@@ -393,10 +406,10 @@ sequenceDiagram
 
 | Nerede | Ne yapıyor |
 |---|---|
-| [`Outbox.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/Outbox.java) / [`JdbcOutbox.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/JdbcOutbox.java) | `append(topic, key, payload)`: çağıranın transaction'ına katılır |
+| [`Outbox.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/Outbox.java) / [`JdbcOutbox.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/JdbcOutbox.java) | `publish(topic, key, eventType, payload)`: çağıranın transaction'ına katılır |
 | `Outbox*EventPublisher.java` (service, warranty, inventory, accounting) | Modülün olay portunu outbox'a yazarak uygular |
-| [`OutboxRelay.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/OutboxRelay.java) | `for update skip locked`: birden çok kopya çalışsa da aynı satırı iki kez göndermez |
-| [`ProcessedEvents.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/ProcessedEvents.java) | Tüketicide idempotency: `(consumer, event_id)` birincil anahtar |
+| [`OutboxRelay.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/OutboxRelay.java) | `for update skip locked`: birden çok kopya çalışsa da bir satırı aynı anda tek kopya alır. Teslim "en az bir kez"dir: gönderip işaretleyemeden çökerse olay yeniden gider, tekrarı tüketici ayıklar |
+| [`ProcessedEvents.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/ProcessedEvents.java) | Tüketicide idempotency (`firstTime(...)`): `processed_event` tablosunda `(consumer, event_id)` birincil anahtar |
 | [`MessagingConfig.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/MessagingConfig.java) | `DefaultErrorHandler` + `ExponentialBackOff` + `DeadLetterPublishingRecoverer` (`-dlt`) |
 | [`MessagingRetention.java`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/MessagingRetention.java) | Yayınlanmış outbox 7 gün, işlenmiş olay 30 gün sonra parça parça silinir |
 | Jackson 3 (`tools.jackson.databind.json.JsonMapper`) | Olay gövdesinin JSON'a çevrilmesi |
@@ -421,11 +434,11 @@ Dış sistem yavaşlayabilir, hata verebilir ya da tamamen düşebilir. Üç kat
 
 ```mermaid
 flowchart LR
-    CALL["exportInvoice()"] --> RT["Retry<br/>3 deneme, 0,5 sn → 1 sn"]
+    CALL["export(fatura)"] --> RT["Retry<br/>3 deneme, 0,5 sn → 1 sn"]
     RT --> CB["CircuitBreaker<br/>son 10 çağrının %50'si hata → 30 sn açık"]
     CB --> TL["TimeLimiter<br/>3 sn"]
-    TL --> VT["sanal thread"] --> EXT["Dış sistem"]
-    CB -. "açıksa hemen" .-> FAIL["CallNotPermitted<br/>→ durum: FAILED, sonra tekrar"]
+    TL --> VT["sanal thread"] --> EXT["Dış sistem<br/>(simülatör)"]
+    CB -. "açıksa hemen" .-> FAIL["CallNotPermitted<br/>→ durum: FAILED, ekrandan tekrar"]
 ```
 
 ```java
@@ -436,7 +449,7 @@ Callable<String> guarded = CircuitBreaker.decorateCallable(circuitBreaker, limit
 Callable<String> retried = Retry.decorateCallable(retry, guarded);
 ```
 **Neden bu sıra?** Her deneme ayrı süre sınırına tabi (TimeLimiter içte); devre açıksa Retry boşuna beklemez,
-hızlıca vazgeçer. Kalıcı başarısızlıklar `accounting_export` tablosunda durur ve ekrandan yeniden denenir
+hızlıca vazgeçer (`ignore-exceptions: CallNotPermittedException`). Kalıcı başarısızlıklar `accounting_export` tablosunda durur ve ekrandan yeniden denenir
 ([ADR-0006](adr/0006-muhasebe-entegrasyonu.md)).
 
 ### 11.2 Kullanıcı başına istek sınırı
@@ -453,15 +466,15 @@ sequenceDiagram
     participant API as PhotoService
     participant S3 as S3 / SeaweedFS
     B->>API: POST fotoğraf (multipart)
-    API->>API: tür + boyut kontrolü
-    API->>S3: PutObject (anahtar: work-orders/{iş emri}/{uuid}.jpg)
+    API->>API: ilk baytlardan tür, boyut ve adet kontrolü
+    API->>S3: PutObject (anahtar: work-orders/{iş emri}/{uuid}.{uzantı})
     B->>API: GET fotoğraflar
     API-->>B: 10 dk geçerli imzalı adresler (S3Presigner)
     B->>S3: GET imzalı adres (doğrudan)
 ```
 
 [`S3PhotoStorage.java`](../modules/service/src/main/java/com/motobayi/service/adapter/out/storage/S3PhotoStorage.java): AWS SDK v2 `S3Client` + `S3Presigner`.
-Dosya baytları uygulamadan geçmez (indirme doğrudan depodan); yetki kontrolü imzalı adres üretilirken yapılır
+Yükleme uygulamadan geçer (içerik denetlenir), indirme doğrudan depodan yapılır; yetki kontrolü imzalı adres üretilirken yapılır
 ([ADR-0012](adr/0012-on-onay-fotograf-servis-gecmisi.md)). Aynı kod gerçek AWS S3'te de çalışır.
 
 ---
@@ -474,8 +487,9 @@ Dosya baytları uygulamadan geçmez (indirme doğrudan depodan); yetki kontrolü
 | [`MessagingRetention`](../platform/messaging/src/main/java/com/motobayi/platform/messaging/MessagingRetention.java) | 1 saat | Eski outbox ve processed_event satırlarını sil |
 | [`ReportRefreshScheduler`](../modules/reporting/src/main/java/com/motobayi/reporting/adapter/in/scheduling/ReportRefreshScheduler.java) | 5 dk + açılışta | `refresh materialized view concurrently`; `pg_try_advisory_xact_lock` ile tek kopya yeniler |
 
-Birden çok uygulama kopyası çalıştığında işlerin çakışmaması veritabanı kilidiyle sağlanır (`skip locked`, advisory lock);
-ayrı bir dağıtık zamanlayıcıya gerek kalmaz.
+Birden çok uygulama kopyası çalıştığında outbox aktarımı `skip locked`, rapor yenileme advisory lock ile çakışmaz.
+Temizlik işinde kilit yok: iki kopya aynı anda çalışsa da yalnızca zaten silinecek satırları siler. Ayrı bir dağıtık
+zamanlayıcıya gerek kalmaz.
 
 ---
 
@@ -485,20 +499,21 @@ ayrı bir dağıtık zamanlayıcıya gerek kalmaz.
 flowchart LR
     APP["Spring Boot<br/>Micrometer Observation"] -->|"OTLP iz"| OT["OpenTelemetry Collector"]
     APP -->|"OTLP metrik (15 sn)"| OT
-    APP -->|"/actuator/prometheus"| MIM
     OT --> TEMPO["Tempo (iz)"]
     OT --> MIM["Prometheus (metrik)"]
     TEMPO & MIM --> G["Grafana"]
     APP -.->|"log satırında traceId/spanId"| CON["konsol<br/>(sunucuda JSON/ECS)"]
 ```
 
-- `spring-boot-starter-opentelemetry` + `application.yml` `management.tracing` / `opentelemetry.tracing.export.otlp`.
+- `spring-boot-starter-opentelemetry` + `application.yml` `management.tracing`, `management.opentelemetry.tracing.export.otlp`, `management.otlp.metrics.export`.
 - Gelen HTTP istekleri ve `RestClient` ile yapılan dış çağrılar Micrometer Observation üzerinden otomatik iz (span) üretir.
-- Her log satırı `[motobayi,traceId,spanId]` taşır (`logging.pattern.correlation`): Grafana'da izden log'a geçilebilir.
-  Sunucuda `LOG_FORMAT=ecs` ile loglar JSON olur.
+  **Sınır:** Kafka ve JDBC için izleme açılmadı. İz HTTP isteğinde biter, olayın tüketicisine taşınmaz.
+- Her log satırı `[motobayi,traceId,spanId]` taşır (`logging.pattern.correlation`); izdeki kimlikle loglarda arama yapılır.
+  Sunucuda `LOG_FORMAT=ecs` ile loglar JSON olur. Loglar konsola yazılır, Loki'ye gönderilmez.
+- `/actuator/prometheus` ucu da açık, ama yerel kurulumda onu okuyan yok: metrikler OTLP ile gider.
 - Resilience4j durum ve sayaçları (devre açık/kapalı, deneme sayısı) `resilience4j-micrometer` ile metrik olarak çıkar.
 - Grafana LGTM yerelde tek konteyner (Collector + Prometheus + Tempo + Loki + Grafana), `compose.yaml` içinde.
-- `/actuator/health/liveness` ve `/readiness`: konteyner sağlık kontrolü ([ADR-0005](adr/0005-gozlemlenebilirlik.md)).
+- `/actuator/health/liveness` ve `/readiness`: konteyner ya da Kubernetes sağlık kontrolü için hazır uçlar ([ADR-0005](adr/0005-gozlemlenebilirlik.md)).
 
 ---
 
@@ -514,7 +529,7 @@ bir access token yapıştırıp uçları denemek mümkün (`@SecurityScheme(bear
 
 ```mermaid
 flowchart TB
-    subgraph Birim["Birim testleri (Surefire, ~96)"]
+    subgraph Birim["Birim testleri (Surefire, 96)"]
         U1["domain: WorkOrder, Fifo, Money,<br/>WarrantyClaim, Invoice"]
         U2["application: sahte port ile servis<br/>(ReportServiceTest, FakeQueries)"]
         U3["filtre: ApiRateLimitFilterTest"]
@@ -522,20 +537,20 @@ flowchart TB
     subgraph Mimari["Mimari (ArchUnit, 7)"]
         A1["ArchitectureTest"]
     end
-    subgraph Entegrasyon["Entegrasyon (Failsafe, ~105)"]
+    subgraph Entegrasyon["Entegrasyon (Failsafe, 105)"]
         I1["@SpringBootTest + gerçek HTTP"]
         I2["Testcontainers:<br/>PostgreSQL, Kafka, Redis, S3"]
-        I3["*IT: CatalogIT, InventoryIT, ServiceIT,<br/>WarrantyIT, AccountingIT, ReportingIT,<br/>SecurityHardeningIT, MessagingRetentionIT"]
+        I3["ApplicationIT, IdentityIT, CatalogIT,<br/>InventoryIT, WorkOrderIT, ApprovalAndPhotoIT,<br/>WarrantyClaimIT, AccountingIT, AccountingExportIT,<br/>ReportingIT, SecurityHardeningIT,<br/>MessagingRetentionIT"]
     end
     Birim --> Mimari --> Entegrasyon
 ```
 
 | Nerede | Ne yapıyor |
 |---|---|
-| `modules/*/src/test` | JUnit 5 + AssertJ birim testleri; Spring açılmaz, milisaniyeler sürer |
-| [`InfrastructureContainers.java`](../app/src/test/java/com/motobayi/support/InfrastructureContainers.java) | Testcontainers: gerçek PostgreSQL 17, Kafka, Redis, S3; `@ServiceConnection` bağlantı ayarlarını kendisi yapar |
-| [`IntegrationTest.java`](../app/src/test/java/com/motobayi/support/IntegrationTest.java) | Ortak temel: konteynerler bir kez açılır, tüm IT sınıfları paylaşır |
-| [`TestSecurityConfig.java`](../app/src/test/java/com/motobayi/support/TestSecurityConfig.java), [`SeedUsers.java`](../app/src/test/java/com/motobayi/support/SeedUsers.java) | Keycloak'sız test token'ı; bayi/distribütör/platform kullanıcıları |
+| `modules/*/src/test`, `platform/shared-kernel/src/test` | JUnit 6 (Jupiter) + AssertJ birim testleri; Spring açılmaz, milisaniyeler sürer |
+| [`InfrastructureContainers.java`](../app/src/test/java/com/motobayi/support/InfrastructureContainers.java) | Testcontainers: gerçek PostgreSQL 17, Kafka, Redis, S3 (SeaweedFS). İlk üçünün bağlantısını `@ServiceConnection` kurar; S3 adresi `DynamicPropertyRegistrar` ile elle verilir |
+| [`IntegrationTest.java`](../app/src/test/java/com/motobayi/support/IntegrationTest.java) | Ortak açıklama (annotation): bütün IT sınıfları aynı ayarı kullandığı için Spring context'i ve konteynerler bir kez açılıp paylaşılır |
+| [`TestSecurityConfig.java`](../app/src/test/java/com/motobayi/support/TestSecurityConfig.java), [`SeedUsers.java`](../app/src/test/java/com/motobayi/support/SeedUsers.java) | Keycloak yerine testin kendi anahtarıyla imzaladığı JWT (imza gerçekten doğrulanır); bayi/distribütör/platform kullanıcıları |
 | [`ArchitectureTest.java`](../app/src/test/java/com/motobayi/ArchitectureTest.java) | Bölüm 4'teki kurallar |
 
 **Neden H2 değil, gerçek PostgreSQL?** `for update skip locked`, materialized view, `pg_trgm`, advisory lock gibi
@@ -545,7 +560,7 @@ PostgreSQL'e özgü davranışlar ancak gerçeğiyle denenebilir. Toplam: **208 
 
 ## 17. Bir isteğin yolculuğu
 
-"Teknisyen iş emrini tamamladı" düğmesine basıldığında hangi teknoloji ne zaman devreye giriyor:
+İş emri ekranında "Tamamla" düğmesine basıldığında hangi teknoloji ne zaman devreye giriyor:
 
 ```mermaid
 sequenceDiagram
@@ -562,11 +577,11 @@ sequenceDiagram
     UI->>SEC: POST /api/v1/service/work-orders/{id}/actions/complete (JWT)
     SEC->>SEC: JWT doğrula, Redis'ten yetki, 429 kontrolü
     SEC->>C: @PreAuthorize SERVICE_WORK_ORDERS:EDIT
-    C->>S: eylemi uygula (id, version) [sanal thread]
+    C->>S: act(id, version, COMPLETE) [sanal thread]
     S->>DB: iş emrini yükle (JPA, @Version)
     S->>D: complete(): durum geçişi kuralları
     S->>INV: consume(rezervasyon) → stok kilidi, FIFO maliyet (JDBC)
-    S->>O: append(work-order-completed)
+    S->>O: publish(work-order-completed)
     S->>DB: COMMIT (iş emri + stok + outbox tek transaction)
     C-->>UI: 200 (iz kimliği log'da)
     O--)K: OutboxRelay (1 sn içinde)
@@ -581,20 +596,20 @@ sequenceDiagram
 |---|---|---|---|
 | Java | 21 | `application.yml` (`threads.virtual`), record'lar, switch | Sanal thread ile bekleyen istek ucuz; record ile az kod |
 | Spring Boot | 4.2 | `app/`, her modülün `pom.xml`'i | Tek süreç, modüler yapı, starter'larla altyapı |
-| Spring Web MVC + Validation | 7 | `*Controller`, `Dtos.java`, `GlobalExceptionHandler` | REST, girdi doğrulama, Problem Details hataları |
-| Spring Security + OAuth2 | 7 | `SecurityConfig`, `JwtUserAuthenticationConverter` | Keycloak JWT, sayfa yetkisi, kiracı izolasyonu |
-| Spring Data JPA / Hibernate | 4.2 / 7.4 | `*Entity`, `SpringDataRepositories` | İlişkili kayıtlar, iyimser kilit |
-| Spring JDBC (`JdbcClient`) | 7 | `Jdbc*Repository`, `JdbcStockStore`, `JdbcReportQueries` | Kilit, FIFO, defter, rapor SQL'i |
+| Spring Web MVC + Validation | 7.1 | `*Controller`, `Dtos.java`, `GlobalExceptionHandler` | REST, girdi doğrulama, Problem Details hataları |
+| Spring Security + OAuth2 | 7.2 | `SecurityConfig`, `JwtUserAuthenticationConverter` | Keycloak JWT, sayfa yetkisi, kiracı izolasyonu |
+| Spring Data JPA / Hibernate | 4.2 / 7.4 | `*Entity`, `SpringDataRepositories`, `ServiceRepositories` | İlişkili kayıtlar, iyimser kilit |
+| Spring JDBC (`JdbcClient`) | 7.1 | `Jdbc*Repository`, `JdbcStockStore`, `JdbcReportQueries` | Kilit, FIFO, defter, rapor SQL'i |
 | Flyway | 12 | `db/migration/<modül>/V*.sql` | Şema kodla birlikte sürümlenir |
 | PostgreSQL | 17 | migration'lar | Materialized view, trigram, skip locked, advisory lock |
-| Redis + Spring Cache | 7 | `PrincipalService`, `CacheConfig` | Oturum yetkilerini her istekte DB'den okumamak |
+| Redis + Spring Cache | 7.4 (sunucu) | `PrincipalService`, `CacheConfig` | Oturum yetkilerini her istekte DB'den okumamak |
 | Spring Kafka | 4.2 | `OutboxRelay`, `*Listener`, `MessagingConfig` | Modüller arası olaylar, DLT |
-| Jackson | 3 | `JsonMapper` | JSON (API ve olaylar) |
+| Jackson | 3.1 | `JsonMapper` | JSON (API ve olaylar) |
 | Resilience4j | 2.4 | `ResilientAccountingExport`, `ApiRateLimitFilter` | Retry, CircuitBreaker, TimeLimiter, RateLimiter |
 | AWS SDK v2 (S3) | 2 | `S3PhotoStorage` | Fotoğraf, imzalı kısa süreli adres |
-| Micrometer + OpenTelemetry | – | `application.yml` | Uçtan uca iz ve metrik |
-| springdoc OpenAPI | 3 | `OpenApiConfig` | Koddan API belgesi |
-| JUnit 5, AssertJ | – | `*Test`, `*IT` | Birim ve entegrasyon testi |
+| Micrometer + OpenTelemetry | – | `application.yml` | HTTP istekleri için iz, uygulama metrikleri |
+| springdoc OpenAPI | 3.3 | `OpenApiConfig` | Koddan API belgesi |
+| JUnit (Jupiter), AssertJ | 6.1 / 3.27 | `*Test`, `*IT` | Birim ve entegrasyon testi |
 | Testcontainers | 2 | `InfrastructureContainers` | Gerçek PostgreSQL, Kafka, Redis, S3 ile test |
-| ArchUnit | 1 | `ArchitectureTest` | Mimari kurallar test olarak |
+| ArchUnit | 1.4 | `ArchitectureTest` | Mimari kurallar test olarak |
 | Maven (wrapper) | 3.9 | kök `pom.xml` | Çok modüllü derleme, Surefire/Failsafe |

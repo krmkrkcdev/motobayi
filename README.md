@@ -53,7 +53,7 @@ flowchart LR
 | Dayanıklılık | Resilience4j: dış sistem için timeout/retry/circuit breaker, kullanıcı başına istek sınırı ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md), [ADR-0016](docs/adr/0016-saglamlastirma.md)) |
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
 | Gözlemlenebilirlik | Micrometer, OpenTelemetry, Grafana LGTM ([ADR-0005](docs/adr/0005-gozlemlenebilirlik.md)) |
-| Test | JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit |
+| Test | JUnit 6, AssertJ, Testcontainers, ArchUnit |
 | Arayüz tasarımı | [docs/tasarim.md](docs/tasarim.md): renk, yazı tipi, yoğunluk, bileşen kuralları |
 | Frontend | React 19, TypeScript, Vite, Ant Design, TanStack Query, Recharts |
 | CI | GitHub Actions |
