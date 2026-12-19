@@ -7,7 +7,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppLayout } from './app/AppLayout'
 import { AuthGate, OidcProvider } from './app/auth'
 import { RequirePage } from './app/RequirePage'
-import { ComingSoonPage } from './pages/ComingSoonPage'
+import { ReportsPage } from './pages/reports/ReportsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LaborPage } from './pages/catalog/LaborPage'
 import { ModelsPage } from './pages/catalog/ModelsPage'
@@ -55,7 +55,7 @@ const routes: { code: string; path: string; element: React.ReactNode }[] = [
   { code: 'ACCOUNTING_INVOICES', path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
   { code: 'ACCOUNTING_PAYMENTS', path: 'accounting/payments', element: <PaymentsPage /> },
   { code: 'ACCOUNTING_EXPORTS', path: 'accounting/exports', element: <ExportsPage /> },
-  { code: 'REPORTS', path: 'reports', element: <ComingSoonPage title="Raporlar" /> },
+  { code: 'REPORTS', path: 'reports', element: <ReportsPage /> },
 ]
 
 const router = createBrowserRouter([

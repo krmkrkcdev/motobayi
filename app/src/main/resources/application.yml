@@ -55,6 +55,8 @@ spring:
 motobayi:
   cache:
     ttl: 10m
+  reporting:
+    refresh-interval: PT5M   # Rapor okuma modellerinin (materialized view) yenilenme aralığı
   outbox:
     poll-interval: 1s   # Outbox aktarıcısının yoklama aralığı (olay en geç bu kadar gecikmeyle Kafka'ya gider)
     batch-size: 100
