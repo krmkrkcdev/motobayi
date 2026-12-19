@@ -21,3 +21,4 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0014](0014-muhasebe-modeli.md) | Muhasebe modeli: cari defter, ayna fatura, faturaya bağlı kapama | Kabul edildi |
 | [0015](0015-raporlama-okuma-modelleri.md) | Raporlama: ayrı okuma modülü, materialized view ve anlık sorgu | Kabul edildi |
 | [0016](0016-saglamlastirma.md) | Sağlamlaştırma: istek sınırı, güvenlik başlıkları, veri saklama, kaynak sınırları | Kabul edildi |
+| [0017](0017-kafka-dinleyicileri-platform-thread.md) | Kafka dinleyicileri platform thread'de çalışır | Kabul edildi |

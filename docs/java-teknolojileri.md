@@ -82,7 +82,7 @@ flowchart LR
 
 | Nerede | Ne yapıyor |
 |---|---|
-| [`app/src/main/resources/application.yml`](../app/src/main/resources/application.yml) `spring.threads.virtual.enabled: true` | Tomcat istekleri, `@Scheduled` ve Kafka dinleyicileri sanal thread'de çalışır |
+| [`app/src/main/resources/application.yml`](../app/src/main/resources/application.yml) `spring.threads.virtual.enabled: true` | Tomcat istekleri ve `@Scheduled` işler sanal thread'de çalışır. Kafka dinleyicileri bilerek platform thread'de ([ADR-0017](adr/0017-kafka-dinleyicileri-platform-thread.md)) |
 | [`ResilientAccountingExport.java`](../modules/accounting/src/main/java/com/motobayi/accounting/adapter/out/export/ResilientAccountingExport.java) | `Executors.newVirtualThreadPerTaskExecutor()`: dış sisteme her çağrı kendi sanal thread'inde, süre sınırı (TimeLimiter) bu thread'i bekler |
 
 **Dikkat edilen yan etki:** Thread artık sınır olmadığı için sınır başka yere taşındı: bağlantı havuzu (`hikari.maximum-pool-size: 20`)
@@ -537,7 +537,7 @@ flowchart TB
     subgraph Mimari["Mimari (ArchUnit, 7)"]
         A1["ArchitectureTest"]
     end
-    subgraph Entegrasyon["Entegrasyon (Failsafe, 105)"]
+    subgraph Entegrasyon["Entegrasyon (Failsafe, 106)"]
         I1["@SpringBootTest + gerçek HTTP"]
         I2["Testcontainers:<br/>PostgreSQL, Kafka, Redis, S3"]
         I3["ApplicationIT, IdentityIT, CatalogIT,<br/>InventoryIT, WorkOrderIT, ApprovalAndPhotoIT,<br/>WarrantyClaimIT, AccountingIT, AccountingExportIT,<br/>ReportingIT, SecurityHardeningIT,<br/>MessagingRetentionIT"]
@@ -554,7 +554,7 @@ flowchart TB
 | [`ArchitectureTest.java`](../app/src/test/java/com/motobayi/ArchitectureTest.java) | Bölüm 4'teki kurallar |
 
 **Neden H2 değil, gerçek PostgreSQL?** `for update skip locked`, materialized view, `pg_trgm`, advisory lock gibi
-PostgreSQL'e özgü davranışlar ancak gerçeğiyle denenebilir. Toplam: **208 test** ([aşama 8](asamalar/8-performans-ve-saglamlastirma.md)).
+PostgreSQL'e özgü davranışlar ancak gerçeğiyle denenebilir. Toplam: **209 test** ([aşama 8](asamalar/8-performans-ve-saglamlastirma.md)).
 
 ---
 
