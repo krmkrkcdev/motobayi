@@ -34,7 +34,8 @@ flowchart LR
     inventory -.transfer teslim alındı.-> K
     K -.taslak başvuru.-> warranty
     K -.fatura taslağı.-> accounting
-    K --> EXP[Muhasebe aktarımı<br/>adapter + simülatör]
+    accounting -.fatura kesildi.-> K
+    K --> EXP[Muhasebe aktarımı<br/>Resilience4j + simülatör]
     API -.OTLP.-> O[Grafana LGTM<br/>metrik, iz, log]
 ```
 
@@ -160,7 +161,7 @@ docker compose up -d keycloak
 | 4b | service: distribütör ön onayı, fotoğraf (S3 uyumlu depo), servis geçmişi | ✅ |
 | 5 | warranty: olayla taslak başvuru (outbox + Kafka), satır bazında tam/kısmi onay, ek bilgi, başvuru süresi | ✅ |
 | 6a | accounting: cari, fatura (olaydan taslak), ayna fatura, iade, faturaya bağlı tahsilat/ödeme | ✅ |
-| 6b | accounting: harici muhasebe aktarımı (simülatör + Resilience4j) | |
+| 6b | accounting: harici muhasebe aktarımı (simülatör + Resilience4j: timeout, retry, circuit breaker) | ✅ |
 | 7 | reporting | |
 | 8 | Performans, sertleştirme, son dokümantasyon | |
 

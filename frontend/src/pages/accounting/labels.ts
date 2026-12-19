@@ -41,3 +41,15 @@ export const DIRECTION: Record<PaymentDirection, { label: string; color: string 
 }
 
 export const METHOD: Record<PaymentMethod, string> = { CASH: 'Nakit', BANK_TRANSFER: 'Havale/EFT', CARD: 'Kredi kartı' }
+
+export const EXPORT_STATUS: Record<import('./types').ExportStatus, { label: string; color: string }> = {
+  PENDING: { label: 'Sürüyor', color: 'processing' },
+  EXPORTED: { label: 'Aktarıldı', color: 'success' },
+  FAILED: { label: 'Başarısız', color: 'error' },
+}
+
+export const CIRCUIT: Record<string, { label: string; color: string; help: string }> = {
+  CLOSED: { label: 'Kapalı', color: 'success', help: 'Normal: her aktarım dış sisteme gider.' },
+  OPEN: { label: 'Açık', color: 'error', help: 'Dış sistem son çağrılarda çok hata verdi; bekleme süresince hiç çağrılmıyor.' },
+  HALF_OPEN: { label: 'Yarı açık', color: 'warning', help: 'Bekleme bitti; birkaç deneme çağrısı sonucuna göre kapanacak ya da yeniden açılacak.' },
+}

@@ -24,6 +24,7 @@ import { RolesPage } from './pages/admin/RolesPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { AccountDetailPage } from './pages/accounting/AccountDetailPage'
 import { AccountsPage } from './pages/accounting/AccountsPage'
+import { ExportsPage } from './pages/accounting/ExportsPage'
 import { InvoiceDetailPage } from './pages/accounting/InvoiceDetailPage'
 import { InvoicesPage } from './pages/accounting/InvoicesPage'
 import { PaymentsPage } from './pages/accounting/PaymentsPage'
@@ -53,6 +54,7 @@ const routes: { code: string; path: string; element: React.ReactNode }[] = [
   { code: 'ACCOUNTING_INVOICES', path: 'accounting/invoices', element: <InvoicesPage /> },
   { code: 'ACCOUNTING_INVOICES', path: 'accounting/invoices/:id', element: <InvoiceDetailPage /> },
   { code: 'ACCOUNTING_PAYMENTS', path: 'accounting/payments', element: <PaymentsPage /> },
+  { code: 'ACCOUNTING_EXPORTS', path: 'accounting/exports', element: <ExportsPage /> },
   { code: 'REPORTS', path: 'reports', element: <ComingSoonPage title="Raporlar" /> },
 ]
 

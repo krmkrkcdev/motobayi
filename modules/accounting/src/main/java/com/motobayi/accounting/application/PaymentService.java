@@ -67,7 +67,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public View get(AccountingScope scope, UUID id) {
-        Payment p = payments.findById(id).orElseThrow(() -> new NotFoundException("Tahsilat/ödeme", id));
+        Payment p = payments.findById(id).orElseThrow(() -> new NotFoundException("payment", id));
         scope.requireCanView(p.ownerId());
         return new View(p, accounts.load(p.accountId()), accounts.names(List.of(p.ownerId())).get(p.ownerId()));
     }
@@ -80,7 +80,7 @@ public class PaymentService {
         List<Invoice> touched = new ArrayList<>();
         List<Payment.Allocation> allocations = new ArrayList<>();
         for (AllocationInput a : allocationInputs == null ? List.<AllocationInput>of() : allocationInputs) {
-            Invoice invoice = invoices.findById(a.invoiceId()).orElseThrow(() -> new NotFoundException("Fatura", a.invoiceId()));
+            Invoice invoice = invoices.findById(a.invoiceId()).orElseThrow(() -> new NotFoundException("invoice", a.invoiceId()));
             if (!invoice.counterparty().accountId().equals(accountId) || invoice.type() != direction.closes()) {
                 throw new DomainException("payment.invoice-mismatch", direction == PaymentDirection.RECEIPT
                         ? "Tahsilat yalnızca bu carinin satış faturalarına dağıtılabilir"
