@@ -40,7 +40,7 @@ export function WorkOrdersPage() {
   })
 
   return (
-    <Card
+    <Card className="page-card"
       title="İş Emirleri"
       extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni iş emri</Button>}
     >
@@ -90,7 +90,7 @@ export function WorkOrdersPage() {
           ...(isDealer ? [{ title: 'Müşteri', dataIndex: 'customerName', width: 180 }] : []),
           { title: 'Tutar (KDV dahil)', dataIndex: 'grossTotal', width: 150, align: 'right', render: formatMoney },
           {
-            title: 'Durum',
+            title: 'Durum', fixed: 'right' as const,
             dataIndex: 'status',
             width: 190,
             render: (s: WorkOrderStatus) => <Tag color={STATUS[s].color}>{STATUS[s].label}</Tag>,

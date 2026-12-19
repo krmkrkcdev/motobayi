@@ -54,6 +54,7 @@ flowchart LR
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
 | Gözlemlenebilirlik | Micrometer, OpenTelemetry, Grafana LGTM ([ADR-0005](docs/adr/0005-gozlemlenebilirlik.md)) |
 | Test | JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit |
+| Arayüz tasarımı | [docs/tasarim.md](docs/tasarim.md): renk, yazı tipi, yoğunluk, bileşen kuralları |
 | Frontend | React 19, TypeScript, Vite, Ant Design, TanStack Query, Recharts |
 | CI | GitHub Actions |
 

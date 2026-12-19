@@ -51,7 +51,7 @@ export function UsersPage() {
   })
 
   return (
-    <Card
+    <Card className="page-card"
       title="Kullanıcılar"
       extra={editable && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni kullanıcı</Button>}
     >

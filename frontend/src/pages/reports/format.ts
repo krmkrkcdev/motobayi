@@ -1,10 +1,10 @@
 /**
- * Rapor grafiklerinin ortak dili. Renkler: tek ana renk (marka mavisi) + karşılaştırma için tek vurgu.
+ * Rapor grafiklerinin ortak dili. Renkler: tek ana renk (uygulamanın vurgu rengi, theme.ts) + karşılaştırma için tek vurgu.
  * Kategorik renk paleti yalnızca kategori sayısı küçükken (durumlar) kullanılır.
  */
 export const COLORS = {
-  primary: '#1d4ed8',
-  primarySoft: '#93c5fd',
+  primary: '#0369a1',
+  primarySoft: '#7dd3fc',
   accent: '#f59e0b',
   good: '#16a34a',
   bad: '#dc2626',
@@ -12,7 +12,7 @@ export const COLORS = {
   axis: '#6b7280',
 }
 
-export const SERIES = ['#1d4ed8', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#65a30d', '#475569']
+export const SERIES = ['#0369a1', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#65a30d', '#475569']
 
 const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
 

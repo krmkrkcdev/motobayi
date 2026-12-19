@@ -34,7 +34,7 @@ export function PaymentsPage() {
   })
 
   return (
-    <Card title="Tahsilat ve Ödemeler"
+    <Card className="page-card" title="Tahsilat ve Ödemeler"
           extra={canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Yeni kayıt</Button>}>
       <Space wrap style={{ marginBottom: 16 }}>
         <Segmented<PaymentDirection | 'ALL'> value={direction} onChange={(v) => { setDirection(v); setPage(0) }}

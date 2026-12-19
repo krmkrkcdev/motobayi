@@ -45,7 +45,7 @@ export function WarrantyTab() {
       <Col span={24}>
         <ChartCard title="Aylık talep ve onay (net tutar)" empty={r?.decided === 0}>
           <ResponsiveContainer>
-            <ComposedChart data={series} margin={{ right: 8 }}>
+            <ComposedChart data={series} margin={{ top: 12, right: 8 }}>
               <CartesianGrid vertical={false} stroke={COLORS.grid} />
               <XAxis dataKey="label" {...axisProps} />
               <YAxis yAxisId="tl" tickFormatter={formatCompact} {...axisProps} />

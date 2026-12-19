@@ -4,7 +4,10 @@ import trTR from 'antd/locale/tr_TR'
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import '@fontsource-variable/plus-jakarta-sans'
+import './app/global.css'
 import { AppLayout } from './app/AppLayout'
+import { theme } from './app/theme'
 import { AuthGate, OidcProvider } from './app/auth'
 import { RequirePage } from './app/RequirePage'
 import { lazyPage } from './app/lazyPage'
@@ -75,7 +78,7 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ConfigProvider locale={trTR}>
+    <ConfigProvider locale={trTR} theme={theme}>
       <AntApp>
         <OidcProvider>
           <AuthGate>
