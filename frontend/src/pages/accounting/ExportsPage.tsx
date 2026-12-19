@@ -63,8 +63,8 @@ export function ExportsPage() {
           <Card title={<Space><ApiOutlined />Aktarım durumu</Space>} loading={!o} style={{ height: '100%' }}>
             {o && (
               <Row gutter={16}>
-                <Col span={8}><Statistic title="Aktarıldı" value={o.counts.EXPORTED} valueStyle={{ color: '#389e0d' }} /></Col>
-                <Col span={8}><Statistic title="Başarısız" value={o.counts.FAILED} valueStyle={{ color: o.counts.FAILED ? '#cf1322' : undefined }} /></Col>
+                <Col span={8}><Statistic title="Aktarıldı" value={o.counts.EXPORTED} styles={{ content: { color: '#389e0d' } }} /></Col>
+                <Col span={8}><Statistic title="Başarısız" value={o.counts.FAILED} styles={{ content: { color: o.counts.FAILED ? '#cf1322' : undefined } }} /></Col>
                 <Col span={8}><Statistic title="Sürüyor" value={o.counts.PENDING} /></Col>
               </Row>
             )}

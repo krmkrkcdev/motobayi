@@ -27,6 +27,12 @@ final class ProblemJsonSecurityHandlers {
                 write(response, HttpStatus.FORBIDDEN, "auth.forbidden", "Bu işlem için yetkiniz yok");
     }
 
+    /** 429: istek sınırı aşıldı. {@code Retry-After}: istemci kaç saniye sonra yeniden denesin. */
+    static void tooManyRequests(HttpServletResponse response, long retryAfterSeconds) throws IOException {
+        response.setHeader("Retry-After", Long.toString(retryAfterSeconds));
+        write(response, HttpStatus.TOO_MANY_REQUESTS, "rate-limit.exceeded", "Çok fazla istek gönderildi, biraz sonra yeniden deneyin");
+    }
+
     private static void write(HttpServletResponse response, HttpStatus status, String code, String detail) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

@@ -125,7 +125,7 @@ export function InvoiceDetailPage() {
           <Col xs={12} lg={5}><Statistic title="Genel toplam" value={formatMoney(i.gross)} /></Col>
           {i.status === 'ISSUED' && !isReturn && (
             <Col xs={12} lg={5}>
-              <Statistic title="Açık" value={formatMoney(i.open)} valueStyle={{ color: i.open > 0 ? (i.overdue ? '#cf1322' : undefined) : '#389e0d' }} />
+              <Statistic title="Açık" value={formatMoney(i.open)} styles={{ content: { color: i.open > 0 ? (i.overdue ? '#cf1322' : undefined) : '#389e0d' } }} />
             </Col>
           )}
         </Row>

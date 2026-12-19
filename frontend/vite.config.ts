@@ -13,4 +13,21 @@ export default defineConfig({
       '/actuator': 'http://localhost:18080',
     },
   },
+  build: {
+    // En büyük parça antd (~1,2 MB, gzip ~380 KB); tek parça halinde önbellekte durması bölünmesinden daha iyi.
+    chunkSizeWarningLimit: 1300,
+    rolldownOptions: {
+      output: {
+        // Büyük ve seyrek değişen kütüphaneler ayrı dosyalarda: uygulama kodu değişince tarayıcı bunları önbellekten
+        // kullanır, yalnızca değişen küçük paketi indirir. Grafik kütüphanesi yalnızca rapor sayfası açılınca iner.
+        advancedChunks: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'antd', test: /node_modules[\\/](antd|@ant-design|@rc-component|rc-[^\\/]+)[\\/]/ },
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 })
