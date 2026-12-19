@@ -32,4 +32,5 @@ Hibernate 7, Testcontainers 2, springdoc 3, Resilience4j (`resilience4j-spring-b
 - ➖ Bazı üçüncü parti kütüphanelerin Boot 4 desteği yeni. Bir uyumsuzluk çıkarsa ilgili
   modülde not edilir.
 - ➖ Sanal thread'lerle `synchronized` blok içinde uzun I/O yapmak thread'i "pin"leyebilir;
-  kilitleme için `ReentrantLock` tercih edilir.
+  kilitleme için `ReentrantLock` tercih edilir. Kafka istemcisinde bu gerçekten kilitlenmeye yol açtı; dinleyiciler
+  bu yüzden platform thread'de ([ADR-0017](0017-kafka-dinleyicileri-platform-thread.md)).
