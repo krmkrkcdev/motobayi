@@ -26,7 +26,7 @@
   - Garanti Başvuruları listesi. Varsayılan filtre sırası kullanıcıda olanlar: bayi için taslak ve ek bilgi istenenler, distribütör için karar bekleyenler. Taslaklarda son güne kalan gün.
   - Başvuru detayı: iş emrine bağlantı, satırlar (kural sonucu, karar, onaylanan, gerekçe), talep ve onay toplamları, yazışma geçmişi. Bayi için "Distribütöre gönder" / "Yanıtla", distribütör için "Karar ver" / "Ek bilgi iste".
   - Karar penceresi: satır başına tam onay / kısmi onay / red; kısmi onayda tutar, kısmi ve redde gerekçe zorunlu. Kural dışı satırlar "red" ile başlar.
-  - İş emri detayında, tamamlanınca başvuru bağlantısı ("hazırlanıyor…" → `GB-...`).
+  - İş emri detayında, tamamlanınca başvuru kutusu ("hazırlanıyor…" → `GB-...`): tutar, son gün, kural dışı satırlar, isteğe bağlı not ve "Distribütöre gönder" düğmesi. Gönderildikten sonra aynı yerde durumu, ek bilgi istenirse yanıt bağlantısı görünür.
 - **Seed `V9500`:** 131 geçmiş başvuru, V9401'deki geçmiş iş emirlerinin garanti satırlarından tamamen SQL ile türetilir (betik yok). Kimlikler `md5(...)::uuid`, durum iş emri numarasının `hashtext`'inden; her çalıştırmada aynı. Dağılım: 67 onaylandı, 23 kısmen, 18 reddedildi, 9 karar bekliyor, 8 ek bilgi istendi, 6 taslak (çoğunun süresi dolmuş).
 
 ## Kararlar
