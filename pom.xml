@@ -32,6 +32,7 @@
         <module>modules/service</module>
         <module>modules/warranty</module>
         <module>modules/accounting</module>
+        <module>modules/reporting</module>
         <module>app</module>
     </modules>
 
@@ -96,6 +97,11 @@
             <dependency>
                 <groupId>com.motobayi</groupId>
                 <artifactId>accounting</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.motobayi</groupId>
+                <artifactId>reporting</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
