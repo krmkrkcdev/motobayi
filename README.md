@@ -50,7 +50,7 @@ flowchart LR
 | Cache | Redis (stok kilidi PostgreSQL satır kilidiyle, bkz. ADR-0010) |
 | Dosya | S3 API (AWS SDK v2); yerelde SeaweedFS, imzalı kısa süreli adresler ([ADR-0012](docs/adr/0012-on-onay-fotograf-servis-gecmisi.md)) |
 | Güvenlik | Spring Security, OAuth2 + JWT (Keycloak), rol → sayfa yetkisi, kiracı izolasyonu |
-| Dayanıklılık | Resilience4j ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md)) |
+| Dayanıklılık | Resilience4j: dış sistem için timeout/retry/circuit breaker, kullanıcı başına istek sınırı ([ADR-0006](docs/adr/0006-muhasebe-entegrasyonu.md), [ADR-0016](docs/adr/0016-saglamlastirma.md)) |
 | API | REST, OpenAPI (springdoc), RFC 9457 Problem Details hata modeli |
 | Gözlemlenebilirlik | Micrometer, OpenTelemetry, Grafana LGTM ([ADR-0005](docs/adr/0005-gozlemlenebilirlik.md)) |
 | Test | JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit |
@@ -164,7 +164,7 @@ docker compose up -d keycloak
 | 6a | accounting: cari, fatura (olaydan taslak), ayna fatura, iade, faturaya bağlı tahsilat/ödeme | ✅ |
 | 6b | accounting: harici muhasebe aktarımı (simülatör + Resilience4j: timeout, retry, circuit breaker) | ✅ |
 | 7 | reporting: açık iş emri, garanti onay oranı, FIFO stok değeri, kritik stok, ciro, servis verimliliği (materialized view + grafikler) | ✅ |
-| 8 | Performans, sertleştirme, son dokümantasyon | |
+| 8 | Performans ve sağlamlaştırma: istek sınırı, güvenlik başlıkları, outbox temizliği, trigram/kısmi indeks, gzip, kod bölme, yük testi | ✅ |
 
 ## Belgeler
 

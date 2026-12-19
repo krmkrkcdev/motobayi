@@ -20,3 +20,4 @@ Kararlar silinmez; değişirse yeni bir ADR eskisini "yerini aldı" olarak işar
 | [0013](0013-garanti-basvurusu-ve-olaylar.md) | Garanti başvurusu ve modüller arası olaylar (outbox + Kafka) | Kabul edildi |
 | [0014](0014-muhasebe-modeli.md) | Muhasebe modeli: cari defter, ayna fatura, faturaya bağlı kapama | Kabul edildi |
 | [0015](0015-raporlama-okuma-modelleri.md) | Raporlama: ayrı okuma modülü, materialized view ve anlık sorgu | Kabul edildi |
+| [0016](0016-saglamlastirma.md) | Sağlamlaştırma: istek sınırı, güvenlik başlıkları, veri saklama, kaynak sınırları | Kabul edildi |

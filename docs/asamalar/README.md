@@ -23,6 +23,7 @@ burada bir belge yazılır. Belgeler aynı şablonu izler:
 | 6a | [Muhasebe: cari, fatura, ayna fatura, tahsilat](6a-muhasebe.md) | (6-8 birlikte) |
 | 6b | [Dış muhasebe aktarımı (Resilience4j)](6b-muhasebe-aktarimi.md) | (6-8 birlikte) |
 | 7 | [Raporlar: okuma modelleri ve pano](7-raporlar.md) | (6-8 birlikte) |
+| 8 | [Performans ve sağlamlaştırma](8-performans-ve-saglamlastirma.md) | (6-8 birlikte) |
 
 Tüm aşamalarda geçerli kurallar:
 - Şirkete ait kod ya da gerçek müşteri verisi yoktur. Veriler `tools/seed` altındaki üreticilerle sentetik olarak oluşturulur.

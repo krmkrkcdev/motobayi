@@ -10,6 +10,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:15432/motobayi}
     username: ${DB_USER:motobayi}
     password: ${DB_PASSWORD:motobayi}
+    hikari:
+      # Sanal thread'lerle binlerce istek aynı anda bekleyebilir; veritabanını koruyan sınır bağlantı havuzudur.
+      # Bağlantı alamayan istek en çok connection-timeout kadar bekler, sonra hata alır (sonsuz kuyruk yok).
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 5000   # ms
   jpa:
     # Open Session In View kapalı: lazy ilişkiler controller'da sessizce sorgu atamaz.
     # Böylece N+1 sorunları gizlenmez, servis katmanında açıkça fetch etmek zorunda kalırız.
@@ -55,6 +60,10 @@ spring:
 motobayi:
   cache:
     ttl: 10m
+  security:
+    rate-limit:
+      limit-for-period: 100   # Kullanıcı başına, her refresh-period içinde en çok bu kadar API isteği
+      refresh-period: 1s
   reporting:
     refresh-interval: PT5M   # Rapor okuma modellerinin (materialized view) yenilenme aralığı
   outbox:
@@ -112,6 +121,13 @@ resilience4j:
 
 server:
   port: ${SERVER_PORT:18080}
+  # JSON yanıtlarını sıkıştır: liste ve rapor yanıtları 5-10 kat küçülür. Küçük yanıtlarda sıkıştırma maliyete değmez.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 2KB
+  # Kapanırken yeni istek alma, süren istekleri bitir (Kafka dinleyicileri ve outbox aktarıcısı da durur).
+  shutdown: graceful
   error:
     include-stacktrace: never
 
