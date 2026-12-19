@@ -192,7 +192,7 @@ flowchart LR
 
 | Kural | Anlamı |
 |---|---|
-| `domainIsFrameworkFree` | domain paketi Spring, JPA, Hibernate ve `com.fasterxml.jackson` paketlerine bağımlı olamaz |
+| `domainIsFrameworkFree` | domain paketi Spring, JPA, Hibernate ve Jackson'a (`com.fasterxml.jackson`, `tools.jackson`) bağımlı olamaz |
 | `domainDoesNotDependOnOuterLayers` | domain, application/adapter'ı bilemez |
 | `applicationDoesNotDependOnAdapters` | servis, somut adaptörü değil portu bilir |
 | `sharedKernelDependsOnNoBusinessModule` | ortak çekirdek hiçbir iş modülüne bağlı olamaz |
