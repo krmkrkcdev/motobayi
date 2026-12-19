@@ -14,7 +14,7 @@ import type { LaborOperation, Part } from '../catalog/types'
 import { formatDateTime } from '../inventory/shared'
 import { PhotosCard } from './PhotosCard'
 import { ServiceHistoryCard } from './ServiceHistoryCard'
-import { formatKm, PAYER, STATUS, stepsOf } from './shared'
+import { formatKm, modelLabel, PAYER, STATUS, stepsOf } from './shared'
 import type { Payer, WorkOrder, WorkOrderAction, WorkOrderLine } from './types'
 import { CLAIM_STATUS } from '../warranty/shared'
 import { InvoiceNotice } from '../accounting/shared'
@@ -63,7 +63,7 @@ export function WorkOrderDetailPage() {
         <ReviewNotice wo={w} />
         <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 3 }}
           items={[
-            { label: 'Araç', children: `${w.vehicle.model.brandName} ${w.vehicle.model.name}` },
+            { label: 'Araç', children: modelLabel(w.vehicle.model.brandName, w.vehicle.model.name) },
             { label: 'Plaka', children: w.vehicle.plate ?? '—' },
             { label: 'Şasi no', children: <Typography.Text copyable style={{ fontFamily: 'monospace' }}>{w.vehicle.vin}</Typography.Text> },
             { label: 'Geliş km', children: formatKm(w.km) },

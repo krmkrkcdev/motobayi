@@ -30,6 +30,11 @@ export const theme: ThemeConfig = {
     colorPrimary: palette.accent,
     colorInfo: palette.accent,
     colorSuccess: palette.success,
+    // Ant Design açık zeminleri koyu ana renkten grimsi üretiyor; etiketler okunsun diye elle verildi.
+    colorSuccessBg: '#ecfdf3',
+    colorSuccessBorder: '#86efac',
+    colorInfoBg: '#e0f2fe',
+    colorInfoBorder: '#7dd3fc',
     colorWarning: palette.warning,
     colorError: palette.danger,
     colorText: palette.ink,

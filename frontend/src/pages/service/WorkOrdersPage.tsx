@@ -6,9 +6,10 @@ import { useNavigate } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { formatMoney } from '../catalog/shared'
-import { formatDateTime } from '../inventory/shared'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
+import { formatDateMinute } from '../inventory/shared'
 import { NewWorkOrderModal } from './NewWorkOrderModal'
-import { formatKm, OPEN_STATUSES, STATUS, useVehicleModels } from './shared'
+import { formatKm, modelLabel, OPEN_STATUSES, STATUS, useVehicleModels } from './shared'
 import type { WorkOrderStatus, WorkOrderSummary } from './types'
 
 /**
@@ -20,6 +21,7 @@ export function WorkOrdersPage() {
   const isDealer = me.data?.organization.type === 'DEALER'
   const canEdit = isDealer && can(me.data, 'SERVICE_WORK_ORDERS', 'EDIT')
   const navigate = useNavigate()
+  const pinned = usePinnedRight()
   // Distribütörün iş listesi, kararını bekleyen iş emirleridir.
   const [statuses, setStatuses] = useState<WorkOrderStatus[]>(
     me.data?.organization.type === 'DISTRIBUTOR' ? ['AWAITING_DISTRIBUTOR_APPROVAL'] : OPEN_STATUSES)
@@ -28,7 +30,7 @@ export function WorkOrdersPage() {
   const [size, setSize] = useState(20)
   const [creating, setCreating] = useState(false)
   const models = useVehicleModels()
-  const modelName = useMemo(() => new Map((models.data ?? []).map((m) => [m.id, `${m.brandName} ${m.name}`])), [models.data])
+  const modelName = useMemo(() => new Map((models.data ?? []).map((m) => [m.id, modelLabel(m.brandName, m.name)])), [models.data])
 
   const params = new URLSearchParams({ page: String(page), size: String(size) })
   statuses.forEach((s) => params.append('status', s))
@@ -60,7 +62,7 @@ export function WorkOrdersPage() {
       <Table<WorkOrderSummary>
         rowKey="id"
         size="middle"
-        scroll={{ x: 1100 }}
+        scroll={{ x: 920 }}
         loading={list.isFetching}
         dataSource={list.data?.content}
         onRow={(w) => ({ onClick: () => navigate(`/service/work-orders/${w.id}`), style: { cursor: 'pointer' } })}
@@ -72,25 +74,24 @@ export function WorkOrdersPage() {
           onChange: (p, s) => { setPage(p - 1); setSize(s) },
         }}
         columns={[
-          { title: 'No', dataIndex: 'number', width: 160, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
-          { title: 'Açılış', dataIndex: 'createdAt', width: 170, render: formatDateTime },
-          ...(isDealer ? [] : [{ title: 'Bayi', dataIndex: 'dealerName', width: 180 }]),
+          { title: 'No', dataIndex: 'number', width: 130, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
+          { title: 'Açılış', dataIndex: 'createdAt', width: 130, render: formatDateMinute },
+          ...(isDealer ? [] : [{ title: 'Bayi', dataIndex: 'dealerName', width: 130 }]),
           {
             title: 'Araç',
-            width: 260,
+            width: 220,
             render: (_, w) => (
               <>
                 {modelName.get(w.modelId)} {w.plate && <Tag>{w.plate}</Tag>}
                 <br />
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{w.vin}</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{w.vin} · {formatKm(w.km)}</Typography.Text>
               </>
             ),
           },
-          { title: 'Km', dataIndex: 'km', width: 110, align: 'right', render: formatKm },
-          ...(isDealer ? [{ title: 'Müşteri', dataIndex: 'customerName', width: 180 }] : []),
-          { title: 'Tutar (KDV dahil)', dataIndex: 'grossTotal', width: 150, align: 'right', render: formatMoney },
+          ...(isDealer ? [{ title: 'Müşteri', dataIndex: 'customerName', width: 130 }] : []),
+          { title: 'Tutar', dataIndex: 'grossTotal', fixed: pinned, width: 120, align: 'right', render: formatMoney },
           {
-            title: 'Durum', fixed: 'right' as const,
+            title: 'Durum', fixed: pinned,
             dataIndex: 'status',
             width: 190,
             render: (s: WorkOrderStatus) => <Tag color={STATUS[s].color}>{STATUS[s].label}</Tag>,
