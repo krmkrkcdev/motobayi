@@ -19,6 +19,11 @@ export const TRANSFER_STATUS: Record<TransferStatus, { label: string; color: str
 }
 
 export const formatDateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('tr-TR') : '')
+/** Listelerde saniyesiz: sütun dar kalsın. */
+export const formatDateMinute = (iso?: string | null) =>
+  (iso ? new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '')
+/** Zaman damgasının yalnızca günü (formatDate ise saatsiz yyyy-aa-gg tarihler içindir). */
+export const formatDay = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('tr-TR', { dateStyle: 'short' }) : '')
 export const formatQty = (n?: number | null) => (n == null ? '' : n.toLocaleString('tr-TR'))
 
 export function useWarehouses(transferTargets = false) {

@@ -38,6 +38,7 @@ export function OrganizationsPage() {
       />
       <Table<Organization>
         rowKey="id"
+        scroll={{ x: 'max-content' }}
         loading={organizations.isPending}
         dataSource={rows}
         pagination={{ pageSize: 20, hideOnSinglePage: true }}

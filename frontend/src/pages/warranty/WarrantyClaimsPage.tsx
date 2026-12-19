@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../app/me'
 import { api, type PageResponse } from '../../shared/api/http'
 import { formatDate, formatMoney } from '../catalog/shared'
-import { formatDateTime } from '../inventory/shared'
+import { formatDay } from '../inventory/shared'
+import { usePinnedRight } from '../../shared/ui/usePinnedRight'
 import { CLAIM_STATUS, daysLeft } from './shared'
 import type { ClaimStatus, ClaimSummary } from './types'
 
@@ -18,6 +19,7 @@ export function WarrantyClaimsPage() {
   const type = me.data?.organization.type
   const isDealer = type === 'DEALER'
   const navigate = useNavigate()
+  const pinned = usePinnedRight()
   const [statuses, setStatuses] = useState<ClaimStatus[]>(
     type === 'DISTRIBUTOR' ? ['SUBMITTED'] : isDealer ? ['DRAFT', 'INFO_REQUESTED'] : [])
   const [q, setQ] = useState('')
@@ -51,7 +53,7 @@ export function WarrantyClaimsPage() {
       <Table<ClaimSummary>
         rowKey="id"
         size="middle"
-        scroll={{ x: 1200 }}
+        scroll={{ x: 930 }}
         loading={list.isFetching}
         dataSource={list.data?.content}
         onRow={(c) => ({ onClick: () => navigate(`/warranty/claims/${c.id}`), style: { cursor: 'pointer' } })}
@@ -63,14 +65,20 @@ export function WarrantyClaimsPage() {
           onChange: (p, s) => { setPage(p - 1); setSize(s) },
         }}
         columns={[
-          { title: 'No', dataIndex: 'number', width: 160, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
-          { title: 'Oluşma', dataIndex: 'createdAt', width: 170, render: formatDateTime },
-          ...(isDealer ? [] : [{ title: 'Bayi', dataIndex: 'dealerName', width: 180 }]),
-          { title: 'İş emri', dataIndex: 'workOrderNumber', width: 160 },
-          { title: 'Şasi no', dataIndex: 'vin', width: 190, render: (v: string) => <Typography.Text type="secondary">{v}</Typography.Text> },
-          { title: 'Satır', dataIndex: 'lineCount', width: 70, align: 'right' },
-          { title: 'Talep (KDV dahil)', dataIndex: 'claimedGross', width: 150, align: 'right', render: formatMoney },
-          { title: 'Onaylanan', dataIndex: 'approvedGross', width: 140, align: 'right', render: formatMoney },
+          { title: 'No', dataIndex: 'number', width: 125, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
+          { title: 'Oluşma', dataIndex: 'createdAt', width: 95, render: formatDay },
+          ...(isDealer ? [] : [{ title: 'Bayi', dataIndex: 'dealerName', width: 130 }]),
+          {
+            title: 'İş emri', width: 145,
+            render: (_, c) => (
+              <>
+                {c.workOrderNumber}
+                <br />
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.vin}</Typography.Text>
+              </>
+            ),
+          },
+          { title: 'Satır', dataIndex: 'lineCount', width: 55, align: 'right' },
           {
             title: 'Son gönderim',
             width: 150,
@@ -81,10 +89,12 @@ export function WarrantyClaimsPage() {
                 : <Tag color={left <= 5 ? 'orange' : 'default'}>{formatDate(c.submitDeadline)} · {left} gün</Tag>
             },
           },
+          { title: 'Talep', dataIndex: 'claimedGross', fixed: pinned, width: 110, align: 'right', render: formatMoney },
+          { title: 'Onaylanan', dataIndex: 'approvedGross', fixed: pinned, width: 110, align: 'right', render: formatMoney },
           {
-            title: 'Durum', fixed: 'right' as const,
+            title: 'Durum', fixed: pinned,
             dataIndex: 'status',
-            width: 160,
+            width: 140,
             render: (s: ClaimStatus) => <Tag color={CLAIM_STATUS[s].color}>{CLAIM_STATUS[s].label}</Tag>,
           },
         ]}
