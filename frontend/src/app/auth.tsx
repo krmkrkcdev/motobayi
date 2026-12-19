@@ -56,7 +56,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     )
   }
   if (!auth.isAuthenticated) {
-    return <Spin fullscreen tip="Oturum açılıyor..." />
+    return <Spin fullscreen description="Oturum açılıyor..." />
   }
   return <>{children}</>
 }
