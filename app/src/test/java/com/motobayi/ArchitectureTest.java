@@ -58,6 +58,14 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideOutsideOfPackages("com.motobayi.shared..", "java..")
             .because("shared kernel herkesin bağımlı olduğu temeldir; kendisi kimseye bağımlı olamaz");
 
+    /** Platform altyapısı (mesajlaşma) iş modüllerini tanımaz: modüller onu kullanır, tersi olmaz. */
+    @ArchTest
+    static final ArchRule platformDependsOnNoBusinessModule = noClasses()
+            .that().resideInAPackage("com.motobayi.platform..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.motobayi.identity..", "com.motobayi.catalog..",
+                    "com.motobayi.inventory..", "com.motobayi.service..", "com.motobayi.warranty..")
+            .because("altyapı iş kurallarından bağımsız kalmalı; aksi halde her iş modülü değişikliği altyapıyı da etkiler");
+
     /**
      * Modül sınırı: bir iş modülü, başka bir modülün yalnızca {@code api} paketini kullanabilir.
      * Örn. ileride service modülü identity'nin {@code CurrentUserProvider}'ını kullanabilir,
@@ -82,13 +90,13 @@ class ArchitectureTest {
                 }
             });
 
-    /** com.motobayi.&lt;modül&gt;... → modül adı; shared, bootstrap ve kök paket modül sayılmaz. */
+    /** com.motobayi.&lt;modül&gt;... → modül adı; shared, bootstrap, platform ve kök paket modül sayılmaz. */
     private static String moduleOf(JavaClass c) {
         String pkg = c.getPackageName();
         if (!pkg.startsWith("com.motobayi.")) return null;
         String module = pkg.substring("com.motobayi.".length()).split("\\.")[0];
         return switch (module) {
-            case "shared", "bootstrap" -> null;
+            case "shared", "bootstrap", "platform" -> null;
             default -> module;
         };
     }

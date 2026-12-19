@@ -263,16 +263,24 @@ class CatalogIT {
                     .expectStatus().isEqualTo(422)
                     .expectBody().jsonPath("$.code").isEqualTo("catalog.distributor-required");
 
-            Map<String, Object> change = Map.of("preApprovalRequired", true, "photoPolicy", "REQUIRED", "version", 0);
+            // Garanti başvuru süresi 1-365 gün.
+            as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy")
+                    .body(Map.of("preApprovalRequired", true, "photoPolicy", "REQUIRED", "claimSubmissionDays", 0, "version", 0)).exchange()
+                    .expectStatus().isEqualTo(422)
+                    .expectBody().jsonPath("$.code").isEqualTo("policy.invalid-claim-days");
+
+            Map<String, Object> change = Map.of("preApprovalRequired", true, "photoPolicy", "REQUIRED", "claimSubmissionDays", 45, "version", 0);
             as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy").body(change).exchange()
                     .expectStatus().isOk()
-                    .expectBody().jsonPath("$.version").isEqualTo(1);
+                    .expectBody()
+                    .jsonPath("$.version").isEqualTo(1)
+                    .jsonPath("$.claimSubmissionDays").isEqualTo(45);
             as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy").body(change).exchange()
                     .expectStatus().isEqualTo(409);
 
             // Testler aynı veritabanını paylaşır: ANADOLU'yu varsayılana döndür ki iş emri testleri etkilenmesin.
             as(ANADOLU_ADMIN).put().uri("/api/v1/catalog/policy")
-                    .body(Map.of("preApprovalRequired", false, "photoPolicy", "OPTIONAL", "version", 1)).exchange()
+                    .body(Map.of("preApprovalRequired", false, "photoPolicy", "OPTIONAL", "claimSubmissionDays", 30, "version", 1)).exchange()
                     .expectStatus().isOk();
         }
     }

@@ -86,7 +86,7 @@ class WarrantyRuleController {
     @PutMapping("/policy")
     @PreAuthorize("hasAuthority('CATALOG_WARRANTY_RULES:EDIT')")
     PolicyDto updatePolicy(@Valid @RequestBody UpdatePolicyRequest r) {
-        return PolicyDto.of(policies.update(scope(), r.version(), r.preApprovalRequired(), r.photoPolicy(), r.laborVatRate()));
+        return PolicyDto.of(policies.update(scope(), r.version(), r.preApprovalRequired(), r.photoPolicy(), r.laborVatRate(), r.claimSubmissionDays()));
     }
 
     private CatalogScope scope() {

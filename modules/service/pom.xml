@@ -23,6 +23,11 @@
             <groupId>com.motobayi</groupId>
             <artifactId>shared-kernel</artifactId>
         </dependency>
+        <!-- Olaylar: outbox üzerinden Kafka'ya (iş emri tamamlandı → garanti başvurusu taslağı) -->
+        <dependency>
+            <groupId>com.motobayi</groupId>
+            <artifactId>messaging</artifactId>
+        </dependency>
         <!-- Sadece identity.api kullanılır (CurrentUserProvider); ArchUnit bunu zorlar. -->
         <dependency>
             <groupId>com.motobayi</groupId>

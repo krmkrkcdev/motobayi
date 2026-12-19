@@ -40,7 +40,10 @@ public interface ServiceCatalog {
     record WarrantyCoverage(boolean covered, String reason, LocalDate expiresOn, Integer maxKm) {
     }
 
-    /** @param photoPolicy REQUIRED, OPTIONAL ya da NONE */
-    record ServicePolicy(boolean preApprovalRequired, String photoPolicy, BigDecimal laborVatRate) {
+    /**
+     * @param photoPolicy         REQUIRED, OPTIONAL ya da NONE
+     * @param claimSubmissionDays garanti başvurusu, iş emri tamamlandıktan sonra en geç kaç gün içinde gönderilmeli
+     */
+    record ServicePolicy(boolean preApprovalRequired, String photoPolicy, BigDecimal laborVatRate, int claimSubmissionDays) {
     }
 }

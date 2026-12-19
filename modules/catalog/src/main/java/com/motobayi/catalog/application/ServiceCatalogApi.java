@@ -96,7 +96,7 @@ class ServiceCatalogApi implements ServiceCatalog {
     @Transactional(readOnly = true)
     public ServicePolicy policy(UUID distributorId) {
         DistributorPolicy p = policies.find(distributorId).orElseGet(() -> DistributorPolicy.defaultFor(distributorId));
-        return new ServicePolicy(p.preApprovalRequired(), p.photoPolicy().name(), p.laborVatRate());
+        return new ServicePolicy(p.preApprovalRequired(), p.photoPolicy().name(), p.laborVatRate(), p.claimSubmissionDays());
     }
 
     private static ModelSummary summary(VehicleModel m, Brand b) {
