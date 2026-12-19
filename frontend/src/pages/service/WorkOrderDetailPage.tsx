@@ -5,7 +5,7 @@ import {
   Statistic, Steps, Table, Tabs, Tag, Typography,
 } from 'antd'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { can, useMe } from '../../app/me'
 import { api, ApiError, http, type PageResponse } from '../../shared/api/http'
 import { useApiError } from '../../shared/ui/useApiError'
@@ -16,6 +16,8 @@ import { PhotosCard } from './PhotosCard'
 import { ServiceHistoryCard } from './ServiceHistoryCard'
 import { formatKm, PAYER, STATUS, stepsOf } from './shared'
 import type { Payer, WorkOrder, WorkOrderAction, WorkOrderLine } from './types'
+import { CLAIM_STATUS } from '../warranty/shared'
+import type { ClaimStatus } from '../warranty/types'
 
 /** İş emri detayı: durum akışı, satırlar (işçilik + parça), ödeyene göre toplamlar. */
 export function WorkOrderDetailPage() {
@@ -84,6 +86,8 @@ export function WorkOrderDetailPage() {
         <Lines wo={w} editable={linesEditable} />
         {linesEditable && <AddLine wo={w} />}
       </Card>
+
+      <ClaimNotice wo={w} />
 
       <PhotosCard wo={w} editable={editable} />
 
@@ -160,6 +164,29 @@ function Actions({ wo }: { wo: WorkOrder }) {
                    onOk={(text) => act.mutate({ action: asking!, text }, { onSuccess: () => setAsking(undefined) })} />
       )}
     </>
+  )
+}
+
+/**
+ * Tamamlanan iş emrinin garanti satırları, olay üzerinden garanti modülüne gider ve taslak başvuru oluşur.
+ * Olay asenkron olduğundan başvuru birkaç saniye sonra görünebilir; bu yüzden kısa aralıkla yeniden sorulur.
+ */
+function ClaimNotice({ wo }: { wo: WorkOrder }) {
+  const me = useMe()
+  const relevant = (wo.status === 'COMPLETED' || wo.status === 'DELIVERED') && wo.lines.some((l) => l.payer === 'WARRANTY')
+    && can(me.data, 'WARRANTY_CLAIMS')
+  const claims = useQuery({
+    queryKey: ['warranty', 'claims', `workOrderId=${wo.id}`],
+    queryFn: () => api.get<PageResponse<{ id: string; number: string; status: ClaimStatus }>>(`/api/v1/warranty/claims?workOrderId=${wo.id}`),
+    enabled: relevant,
+    refetchInterval: (q) => (q.state.data?.content.length ? false : 2000),
+  })
+  if (!relevant) return null
+  const claim = claims.data?.content[0]
+  return claim ? (
+    <Alert type="info" showIcon title={<>Garanti başvurusu <Link to={`/warranty/claims/${claim.id}`}>{claim.number}</Link> · {CLAIM_STATUS[claim.status].label}</>} />
+  ) : (
+    <Alert type="info" showIcon title="Garanti başvurusu taslağı hazırlanıyor…" />
   )
 }
 

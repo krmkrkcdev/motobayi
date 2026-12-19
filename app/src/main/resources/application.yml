@@ -29,6 +29,18 @@ spring:
       port: ${REDIS_PORT:16379}
   cache:
     type: redis
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    producer:
+      # Aktarıcı, broker "yazdım" demeden olayı yayınlandı saymaz; idempotent üretici ağ tekrarında kopya üretmez.
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      # Yeni bir tüketici grubu topic'in başından okur: ilk açılışta biriken olaylar kaçmaz.
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record   # Her mesaj işlenince offset ilerler; hata olursa yalnızca o mesaj yeniden denenir.
   security:
     oauth2:
       resourceserver:
@@ -43,6 +55,9 @@ spring:
 motobayi:
   cache:
     ttl: 10m
+  outbox:
+    poll-interval: 1s   # Outbox aktarıcısının yoklama aralığı (olay en geç bu kadar gecikmeyle Kafka'ya gider)
+    batch-size: 100
   storage:
     # S3 uyumlu depo: yerelde SeaweedFS (compose.yaml → objectstore), üretimde AWS S3 ya da başka bir S3 sunucusu.
     endpoint: ${S3_ENDPOINT:http://localhost:18333}

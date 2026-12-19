@@ -1,0 +1,94 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Card, Input, Select, Space, Table, Tag, Typography } from 'antd'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMe } from '../../app/me'
+import { api, type PageResponse } from '../../shared/api/http'
+import { formatDate, formatMoney } from '../catalog/shared'
+import { formatDateTime } from '../inventory/shared'
+import { CLAIM_STATUS, daysLeft } from './shared'
+import type { ClaimStatus, ClaimSummary } from './types'
+
+/**
+ * Garanti başvuruları. Taslaklar iş emri tamamlanınca kendiliğinden oluşur. Varsayılan filtre, sırası kullanıcıda olanlar:
+ * bayi için taslak ve ek bilgi istenenler, distribütör için karar bekleyenler.
+ */
+export function WarrantyClaimsPage() {
+  const me = useMe()
+  const type = me.data?.organization.type
+  const isDealer = type === 'DEALER'
+  const navigate = useNavigate()
+  const [statuses, setStatuses] = useState<ClaimStatus[]>(
+    type === 'DISTRIBUTOR' ? ['SUBMITTED'] : isDealer ? ['DRAFT', 'INFO_REQUESTED'] : [])
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(20)
+
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  statuses.forEach((s) => params.append('status', s))
+  if (q) params.set('q', q)
+  const list = useQuery({
+    queryKey: ['warranty', 'claims', params.toString()],
+    queryFn: () => api.get<PageResponse<ClaimSummary>>(`/api/v1/warranty/claims?${params}`),
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <Card title="Garanti Başvuruları">
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Select<ClaimStatus[]>
+          mode="multiple"
+          allowClear
+          style={{ minWidth: 360 }}
+          placeholder="Tüm durumlar"
+          value={statuses}
+          onChange={(v) => { setStatuses(v); setPage(0) }}
+          options={Object.entries(CLAIM_STATUS).map(([value, s]) => ({ value: value as ClaimStatus, label: s.label }))}
+        />
+        <Input.Search allowClear placeholder="Başvuru no, iş emri no ya da şasi no" style={{ width: 320 }}
+                      onSearch={(v) => { setQ(v.trim()); setPage(0) }} />
+      </Space>
+      <Table<ClaimSummary>
+        rowKey="id"
+        size="middle"
+        scroll={{ x: 1200 }}
+        loading={list.isFetching}
+        dataSource={list.data?.content}
+        onRow={(c) => ({ onClick: () => navigate(`/warranty/claims/${c.id}`), style: { cursor: 'pointer' } })}
+        pagination={{
+          current: page + 1,
+          pageSize: size,
+          total: list.data?.totalElements,
+          showTotal: (t) => `Toplam ${t} başvuru`,
+          onChange: (p, s) => { setPage(p - 1); setSize(s) },
+        }}
+        columns={[
+          { title: 'No', dataIndex: 'number', width: 160, render: (n: string) => <Typography.Text code style={{ whiteSpace: 'nowrap' }}>{n}</Typography.Text> },
+          { title: 'Oluşma', dataIndex: 'createdAt', width: 170, render: formatDateTime },
+          ...(isDealer ? [] : [{ title: 'Bayi', dataIndex: 'dealerName', width: 180 }]),
+          { title: 'İş emri', dataIndex: 'workOrderNumber', width: 160 },
+          { title: 'Şasi no', dataIndex: 'vin', width: 190, render: (v: string) => <Typography.Text type="secondary">{v}</Typography.Text> },
+          { title: 'Satır', dataIndex: 'lineCount', width: 70, align: 'right' },
+          { title: 'Talep (KDV dahil)', dataIndex: 'claimedGross', width: 150, align: 'right', render: formatMoney },
+          { title: 'Onaylanan', dataIndex: 'approvedGross', width: 140, align: 'right', render: formatMoney },
+          {
+            title: 'Son gönderim',
+            width: 150,
+            render: (_, c) => {
+              if (c.status !== 'DRAFT') return <Typography.Text type="secondary">{formatDate(c.submitDeadline)}</Typography.Text>
+              const left = daysLeft(c.submitDeadline)
+              return left < 0 ? <Tag color="red">Süresi doldu</Tag>
+                : <Tag color={left <= 5 ? 'orange' : 'default'}>{formatDate(c.submitDeadline)} · {left} gün</Tag>
+            },
+          },
+          {
+            title: 'Durum',
+            dataIndex: 'status',
+            width: 160,
+            render: (s: ClaimStatus) => <Tag color={CLAIM_STATUS[s].color}>{CLAIM_STATUS[s].label}</Tag>,
+          },
+        ]}
+      />
+    </Card>
+  )
+}

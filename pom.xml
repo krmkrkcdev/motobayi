@@ -25,10 +25,12 @@
 
     <modules>
         <module>platform/shared-kernel</module>
+        <module>platform/messaging</module>
         <module>modules/identity</module>
         <module>modules/catalog</module>
         <module>modules/inventory</module>
         <module>modules/service</module>
+        <module>modules/warranty</module>
         <module>app</module>
     </modules>
 
@@ -62,6 +64,11 @@
             </dependency>
             <dependency>
                 <groupId>com.motobayi</groupId>
+                <artifactId>messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.motobayi</groupId>
                 <artifactId>identity</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -78,6 +85,11 @@
             <dependency>
                 <groupId>com.motobayi</groupId>
                 <artifactId>service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.motobayi</groupId>
+                <artifactId>warranty</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

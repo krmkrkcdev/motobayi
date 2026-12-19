@@ -21,6 +21,7 @@ class DistributorPolicyEntity {
     @Enumerated(EnumType.STRING)
     private PhotoPolicy photoPolicy;
     private java.math.BigDecimal laborVatRate;
+    private int claimSubmissionDays;
     @Version
     private Long version;
 
@@ -38,6 +39,7 @@ class DistributorPolicyEntity {
         preApprovalRequired = p.preApprovalRequired();
         photoPolicy = p.photoPolicy();
         laborVatRate = p.laborVatRate();
+        claimSubmissionDays = p.claimSubmissionDays();
     }
 
     long version() {
@@ -45,6 +47,6 @@ class DistributorPolicyEntity {
     }
 
     DistributorPolicy toDomain() {
-        return new DistributorPolicy(distributorId, preApprovalRequired, photoPolicy, laborVatRate, version());
+        return new DistributorPolicy(distributorId, preApprovalRequired, photoPolicy, laborVatRate, claimSubmissionDays, version());
     }
 }

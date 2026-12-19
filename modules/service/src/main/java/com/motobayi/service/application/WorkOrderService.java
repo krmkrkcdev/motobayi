@@ -12,6 +12,7 @@ import com.motobayi.inventory.api.StockReservations;
 import com.motobayi.service.application.ServiceViews.WorkOrderView;
 import com.motobayi.service.application.port.CustomerRepository;
 import com.motobayi.service.application.port.PhotoRepository;
+import com.motobayi.service.application.port.WorkOrderEventPublisher;
 import com.motobayi.service.application.port.WorkOrderRepository;
 import com.motobayi.service.application.port.WorkOrderRepository.Summary;
 import com.motobayi.service.domain.Customer;
@@ -59,11 +60,13 @@ public class WorkOrderService {
     private final StockReservations stock;
     private final OrganizationDirectory organizations;
     private final PhotoRepository photos;
+    private final WorkOrderEventPublisher events;
     private final Clock clock;
 
     public WorkOrderService(WorkOrderRepository workOrders, VehicleService vehicles, CustomerRepository customers,
                             ServiceCatalog catalog, PartCatalog parts, StockReservations stock,
-                            OrganizationDirectory organizations, PhotoRepository photos, Clock clock) {
+                            OrganizationDirectory organizations, PhotoRepository photos, WorkOrderEventPublisher events,
+                            Clock clock) {
         this.workOrders = workOrders;
         this.vehicles = vehicles;
         this.customers = customers;
@@ -72,6 +75,7 @@ public class WorkOrderService {
         this.stock = stock;
         this.organizations = organizations;
         this.photos = photos;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -239,6 +243,10 @@ public class WorkOrderService {
     }
 
     /** Tamamlanınca rezerve parçalar FIFO ile stoktan düşülür; maliyet satıra yazılır (karlılık için). */
+    /**
+     * Tamamlama: parçalar FIFO ile stoktan düşer ve "iş emri tamamlandı" olayı aynı transaction'da outbox'a yazılır.
+     * Garanti modülü bu olaydan başvuru taslağını oluşturur.
+     */
     private void complete(WorkOrder wo, UUID userId) {
         wo.complete(clock.instant());
         for (WorkOrderLine line : wo.lines()) {
@@ -247,6 +255,7 @@ public class WorkOrderService {
                 wo.replaceLine(line.consumed(consumed.totalCost()));
             }
         }
+        events.completed(wo, vehicles.get(wo.vehicleId()));
     }
 
     private void cancel(WorkOrder wo, String reason) {

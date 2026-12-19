@@ -49,6 +49,10 @@
             <groupId>com.motobayi</groupId>
             <artifactId>service</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.motobayi</groupId>
+            <artifactId>warranty</artifactId>
+        </dependency>
 
         <!-- Web + doğrulama + yönetim uç noktaları -->
         <dependency>
@@ -124,6 +128,17 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-kafka</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Asenkron sonuçları beklemek için (olay Kafka'dan geçip başvuru oluşana kadar) -->
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
