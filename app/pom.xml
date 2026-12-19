@@ -53,6 +53,10 @@
             <groupId>com.motobayi</groupId>
             <artifactId>warranty</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.motobayi</groupId>
+            <artifactId>accounting</artifactId>
+        </dependency>
 
         <!-- Web + doğrulama + yönetim uç noktaları -->
         <dependency>

@@ -56,6 +56,6 @@ class OrganizationDirectoryService implements OrganizationDirectory {
     }
 
     private static OrganizationRef ref(Organization o) {
-        return new OrganizationRef(o.id(), o.code(), o.name(), o.type());
+        return new OrganizationRef(o.id(), o.code(), o.name(), o.type(), o.taxNumber());
     }
 }

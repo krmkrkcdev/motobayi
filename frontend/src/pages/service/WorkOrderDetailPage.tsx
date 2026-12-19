@@ -17,6 +17,7 @@ import { ServiceHistoryCard } from './ServiceHistoryCard'
 import { formatKm, PAYER, STATUS, stepsOf } from './shared'
 import type { Payer, WorkOrder, WorkOrderAction, WorkOrderLine } from './types'
 import { CLAIM_STATUS } from '../warranty/shared'
+import { InvoiceNotice } from '../accounting/shared'
 import type { ClaimStatus } from '../warranty/types'
 
 /** İş emri detayı: durum akışı, satırlar (işçilik + parça), ödeyene göre toplamlar. */
@@ -88,6 +89,8 @@ export function WorkOrderDetailPage() {
       </Card>
 
       <ClaimNotice wo={w} />
+      <InvoiceNotice sourceId={w.id} waitingText="Müşteri faturası taslağı hazırlanıyor…"
+                     expected={(w.status === 'COMPLETED' || w.status === 'DELIVERED') && w.lines.some((l) => l.payer === 'CUSTOMER')} />
 
       <PhotosCard wo={w} editable={editable} />
 

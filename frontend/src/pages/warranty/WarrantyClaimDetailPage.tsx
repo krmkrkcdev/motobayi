@@ -14,6 +14,7 @@ import { formatDateTime } from '../inventory/shared'
 import { formatKm } from '../service/shared'
 import { ACTION, CLAIM_STATUS, COVERAGE, daysLeft, DECISION } from './shared'
 import type { Claim, ClaimLine, LineDecision } from './types'
+import { InvoiceNotice } from '../accounting/shared'
 
 /**
  * Garanti başvurusu: iş emrinin garanti satırları, kural kontrolünün sonucu, distribütörün satır kararları
@@ -52,6 +53,8 @@ export function WarrantyClaimDetailPage() {
         extra={<Actions claim={c} dealer={dealer} distributor={distributor} />}
       >
         <Notice claim={c} />
+        <InvoiceNotice sourceId={c.id} style={{ marginBottom: 16 }} waitingText="Garanti faturası taslağı hazırlanıyor…"
+                       expected={(c.status === 'APPROVED' || c.status === 'PARTIALLY_APPROVED') && (c.approvedGross ?? 0) > 0} />
         <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 3 }}
           items={[
             { label: 'İş emri', children: <Link to={`/service/work-orders/${c.workOrderId}`}>{c.workOrderNumber}</Link> },
