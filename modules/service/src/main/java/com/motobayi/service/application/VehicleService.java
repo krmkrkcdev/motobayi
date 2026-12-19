@@ -11,7 +11,6 @@ import com.motobayi.service.domain.Vehicle;
 import com.motobayi.service.domain.Vin;
 import com.motobayi.shared.domain.DomainException;
 import com.motobayi.shared.domain.NotFoundException;
-import com.motobayi.shared.domain.OrganizationType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,7 +42,7 @@ public class VehicleService {
     @Transactional(readOnly = true)
     public VehicleView findByVin(ServiceScope scope, String vin) {
         Vehicle vehicle = vehicles.findByVin(Vin.normalize(vin))
-                .filter(v -> visibleBrand(scope, v.distributorId()))
+                .filter(v -> scope.seesBrand(v.distributorId()))
                 .orElseThrow(() -> new NotFoundException("vehicle", vin));
         return view(vehicle);
     }
@@ -71,6 +70,15 @@ public class VehicleService {
         return new VehicleView(vehicle, catalog.model(vehicle.modelId()).orElseThrow());
     }
 
+    /** Aracı yalnızca markasını görebilen kullanıcıya döner; diğerleri için "bulunamadı". */
+    Vehicle getVisible(ServiceScope scope, UUID id) {
+        Vehicle v = get(id);
+        if (!scope.seesBrand(v.distributorId())) {
+            throw new NotFoundException("vehicle", id);
+        }
+        return v;
+    }
+
     Vehicle get(UUID id) {
         return vehicles.findById(id).orElseThrow(() -> new NotFoundException("vehicle", id));
     }
@@ -87,7 +95,4 @@ public class VehicleService {
         };
     }
 
-    private boolean visibleBrand(ServiceScope scope, UUID distributorId) {
-        return scope.organizationType() == OrganizationType.PLATFORM || visibleDistributors(scope).contains(distributorId);
-    }
 }

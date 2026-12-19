@@ -11,10 +11,13 @@ import com.motobayi.inventory.api.ConsumedStock;
 import com.motobayi.inventory.api.StockReservations;
 import com.motobayi.service.application.ServiceViews.WorkOrderView;
 import com.motobayi.service.application.port.CustomerRepository;
+import com.motobayi.service.application.port.PhotoRepository;
 import com.motobayi.service.application.port.WorkOrderRepository;
 import com.motobayi.service.application.port.WorkOrderRepository.Summary;
 import com.motobayi.service.domain.Customer;
 import com.motobayi.service.domain.Payer;
+import com.motobayi.service.domain.PhotoPolicy;
+import com.motobayi.service.domain.ServiceRules;
 import com.motobayi.service.domain.ServiceScope;
 import com.motobayi.service.domain.Vehicle;
 import com.motobayi.service.domain.WorkOrder;
@@ -55,11 +58,12 @@ public class WorkOrderService {
     private final PartCatalog parts;
     private final StockReservations stock;
     private final OrganizationDirectory organizations;
+    private final PhotoRepository photos;
     private final Clock clock;
 
     public WorkOrderService(WorkOrderRepository workOrders, VehicleService vehicles, CustomerRepository customers,
                             ServiceCatalog catalog, PartCatalog parts, StockReservations stock,
-                            OrganizationDirectory organizations, Clock clock) {
+                            OrganizationDirectory organizations, PhotoRepository photos, Clock clock) {
         this.workOrders = workOrders;
         this.vehicles = vehicles;
         this.customers = customers;
@@ -67,6 +71,7 @@ public class WorkOrderService {
         this.parts = parts;
         this.stock = stock;
         this.organizations = organizations;
+        this.photos = photos;
         this.clock = clock;
     }
 
@@ -85,7 +90,8 @@ public class WorkOrderService {
         }
         Vehicle updated = vehicles.save(vehicle.recordKm(km));
         String number = "IE-%d-%06d".formatted(Year.now(clock).getValue(), workOrders.nextNumber());
-        WorkOrder wo = WorkOrder.open(number, dealerId, updated, customerId, warehouseId, complaint, userId, clock.instant());
+        WorkOrder wo = WorkOrder.open(number, dealerId, updated, customerId, warehouseId, complaint,
+                rulesOf(catalog.policy(updated.distributorId())), userId, clock.instant());
         return view(scope, workOrders.save(wo));
     }
 
@@ -144,7 +150,7 @@ public class WorkOrderService {
         WorkOrder wo = loadForChange(scope, id, version);
         switch (action) {
             case START_DIAGNOSIS -> wo.startDiagnosis();
-            case REQUEST_APPROVAL -> wo.requestCustomerApproval(text);
+            case REQUEST_APPROVAL -> wo.requestApproval(text, photos.count(wo.id()));
             case CUSTOMER_APPROVAL -> wo.recordCustomerApproval(text, clock.instant());
             case CHECK_PARTS -> checkParts(wo);
             case REVISE -> wo.revise();
@@ -153,6 +159,46 @@ public class WorkOrderService {
             case CANCEL -> cancel(wo, text);
         }
         return view(scope, workOrders.save(wo));
+    }
+
+    /**
+     * Distribütörün ön onay kararı. Yalnızca markanın distribütörü ve yalnızca ağındaki bayinin iş emri için.
+     * Onay müşteri onayına geçirir; red gerekçesiyle teşhise döndürür.
+     */
+    @Transactional
+    public WorkOrderView review(ServiceScope scope, UUID reviewerId, String reviewerName, UUID id, long version,
+                                boolean approved, String note) {
+        WorkOrder wo = load(id);
+        scope.requireCanView(wo);
+        scope.requireBrandDistributor(wo.distributorId());
+        if (wo.version() != version) {
+            throw new ConcurrencyConflictException("İş emri", wo.number());
+        }
+        if (approved) {
+            wo.approveByDistributor(reviewerId, reviewerName, note, clock.instant());
+        } else {
+            wo.rejectByDistributor(reviewerId, reviewerName, note, clock.instant());
+        }
+        return view(scope, workOrders.save(wo));
+    }
+
+    /**
+     * Aracın servis geçmişi: aynı markadaki tüm bayilerin kapanmış iş emirleri. Tarih, km ve yapılan işlemler;
+     * fiyat ve müşteri bilgisi yok. Bayi adları görünür (araç nerede servis gördü sorusu için).
+     */
+    @Transactional(readOnly = true)
+    public List<HistoryView> history(ServiceScope scope, UUID vehicleId) {
+        Vehicle vehicle = vehicles.getVisible(scope, vehicleId);
+        List<WorkOrderRepository.HistoryEntry> entries = workOrders.history(vehicle.id());
+        Map<UUID, String> dealerNames = organizations.findAll(entries.stream().map(WorkOrderRepository.HistoryEntry::dealerId)
+                        .distinct().toList())
+                .stream().collect(Collectors.toMap(OrganizationRef::id, OrganizationRef::name));
+        return entries.stream().map(e -> new HistoryView(e, dealerNames.get(e.dealerId()),
+                scope.organizationId().equals(e.dealerId()))).toList();
+    }
+
+    /** @param ownDealer kaydı görüntüleyen bayinin kendi iş emri mi (ekranda detaya bağlantı verilir) */
+    public record HistoryView(WorkOrderRepository.HistoryEntry entry, String dealerName, boolean ownDealer) {
     }
 
     @Transactional(readOnly = true)
@@ -239,6 +285,10 @@ public class WorkOrderService {
         Customer customer = privateVisible ? customers.findById(wo.customerId()).orElse(null) : null;
         String dealerName = organizations.findAll(List.of(wo.dealerId())).stream().findFirst().map(OrganizationRef::name).orElse(null);
         return new WorkOrderView(wo, vehicles.view(vehicles.get(wo.vehicleId())), customer, dealerName, privateVisible);
+    }
+
+    private static ServiceRules rulesOf(ServiceCatalog.ServicePolicy policy) {
+        return new ServiceRules(policy.preApprovalRequired(), PhotoPolicy.valueOf(policy.photoPolicy()));
     }
 
     private LocalDate today() {

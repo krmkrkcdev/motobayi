@@ -39,12 +39,21 @@
         <springdoc.version>3.3.0</springdoc.version>
         <archunit.version>1.4.2</archunit.version>
         <resilience4j.version>2.4.0</resilience4j.version>
+        <awssdk.version>2.46.7</awssdk.version>
         <!-- spring-boot:run sadece çalıştırılabilir modülde (app) çalışsın; diğerlerinde atlanır. -->
         <spring-boot.run.skip>true</spring-boot.run.skip>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- S3 istemcisi (fotoğraflar MinIO'da; MinIO S3 uyumlu, üretimde gerçek S3'e geçilebilir) -->
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <!-- Kendi modüllerimiz: alt modüller sürüm yazmadan birbirine bağımlı olabilsin -->
             <dependency>
                 <groupId>com.motobayi</groupId>

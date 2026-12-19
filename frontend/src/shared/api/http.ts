@@ -34,7 +34,8 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      // Dosya yüklemede (FormData) tarayıcı multipart sınırını (boundary) kendisi yazar; elle verilmemeli.
+      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },

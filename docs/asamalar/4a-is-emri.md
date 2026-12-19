@@ -5,7 +5,7 @@ Bayinin servis sürecini uçtan uca yönetmek: aracı şasi numarasıyla bulmak 
 
 Aşama 4 iki parçaya bölündü:
 - **4a (bu belge):** araç, müşteri, iş emri akışı, işçilik ve parça satırları, karma ödeme, stok rezervasyonu.
-- **4b:** distribütör ön onayı, fotoğraflar (MinIO), markadaki servis geçmişi özeti.
+- **4b:** distribütör ön onayı, fotoğraflar (S3 uyumlu depo), markadaki servis geçmişi özeti ([belge](4b-on-onay-fotograf.md)).
 
 ## Ne yapıldı
 - **Yeni modül `modules/service`.** Katalog ve stok modüllerine yalnızca `api` paketlerinden bağlanır.
