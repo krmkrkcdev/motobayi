@@ -23,7 +23,9 @@
   (kamera/mikrofon/konum kapalı), `Cross-Origin-Opener-Policy`. HTTPS'te HSTS Spring Security varsayılanıyla eklenir.
 - **Veri saklama** (`MessagingRetention`, saatte bir): yayınlanmış outbox olayları 7 gün, işlenmiş olay kayıtları 30 gün
   sonra, 1000'lik parçalarla silinir. İşlenmiş olay süresi, Kafka'nın saklama süresinden (7 gün) uzun olmak zorunda
-  (aksi halde yeniden teslim edilen eski bir olay ikinci kez işlenebilir); uygulama bu kuralı açılışta doğrular.
+  (aksi halde yeniden teslim edilen eski bir olay ikinci kez işlenebilir). Uygulama Kafka'nın ayarını okumaz; açılışta
+  yalnızca bu sürenin outbox saklama süresinden uzun olduğunu doğrular. Kafka'nın saklama süresi uzatılırsa
+  `processed-retention` da elle uzatılmalı.
 - **Kaynak sınırları:** bağlantı havuzu 20 (`DB_POOL_SIZE`), bağlantı bekleme en çok 5 sn; JSON yanıtları 2 KB üstünde
   gzip ile sıkıştırılır; kapanışta süren istekler bitirilir (graceful shutdown).
 - **Arama indeksleri:** iş emri numarası, şasi, plaka, müşteri adı, fatura numarası ve cari adı için `pg_trgm` GIN
