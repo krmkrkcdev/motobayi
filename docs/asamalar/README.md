@@ -21,6 +21,7 @@ burada bir belge yazılır. Belgeler aynı şablonu izler:
 | 4b | [Ön onay, fotoğraf, servis geçmişi](4b-on-onay-fotograf.md) | [#4](https://github.com/krmkrkcdev/motobayi/pull/4) |
 | 5 | [Garanti başvurusu, outbox + Kafka](5-garanti.md) | [#5](https://github.com/krmkrkcdev/motobayi/pull/5) |
 | 6a | [Muhasebe: cari, fatura, ayna fatura, tahsilat](6a-muhasebe.md) | (6-8 birlikte) |
+| 6b | [Dış muhasebe aktarımı (Resilience4j)](6b-muhasebe-aktarimi.md) | (6-8 birlikte) |
 
 Tüm aşamalarda geçerli kurallar:
 - Şirkete ait kod ya da gerçek müşteri verisi yoktur. Veriler `tools/seed` altındaki üreticilerle sentetik olarak oluşturulur.
