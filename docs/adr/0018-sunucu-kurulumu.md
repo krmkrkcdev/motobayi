@@ -12,8 +12,13 @@
 - **Tek alan adı.** Arayüz `/`, API `/api/`, giriş `/auth/`, fotoğraflar `/pikero-photos/`. Tarayıcı için her şey aynı
   kaynaktır: CORS gerekmez, tek sertifika ve tek DNS kaydı yeter.
 - **TLS nginx'te biter.** Konteynerler yalnızca `127.0.0.1`'i dinler; PostgreSQL, Kafka ve Redis'in portu hiç açılmaz.
-- **NPM, `pikero-proxy` adlı ayrı bir ağdan bağlanır.** Bu ağda yalnızca dışarı açılan dört servis vardır. Düz nginx kullanan
-  sunucular için `127.0.0.1` portları ve ayrı bir ayar dosyası da duruyor.
+- **NPM, sunucudaki diğer uygulamalarla ortak `proxy-network` ağından bağlanır.** Bu ağa yalnızca dışarı açılan dört servis
+  katılır. Düz nginx kullanan sunucular için `127.0.0.1` portları ve ayrı bir ayar dosyası da duruyor.
+- **Servis adları `pikero-` ile başlar.** Compose servis adını bağlı olduğu her ağda ad olarak yayınlar. Ortak ağda başka
+  uygulamaların da `backend`, `redis`, `postgres` adları var; genel adlar trafiği yanlış uygulamaya götürebilirdi.
+- **Sunucu paylaşılıyor:** her servisin bellek sınırı var, JVM'ler küçük yığın ve SerialGC ile çalışır (~1,8 GB → ~1,2 GB).
+  Makinede bellek biterse işletim sistemi önce PikeRO'yu kapatır (`oom_score_adj`).
+- **İmajlar geliştiricinin bilgisayarında derlenir** (`deploy/gonder.sh`), sunucuya hazır gider.
 - **Token'ın `iss` alanı dış adres, imza anahtarları iç adres.** Backend anahtarları `keycloak:8080`'den alır; açılışı
   DNS'e, sertifikaya ya da nginx'e bağlı olmaz.
 - **Şifreler sunucuda üretilir** (`deploy/kur.sh` → `deploy/.env`, depoya girmez). Realm dosyası tektir; değişen değerler
