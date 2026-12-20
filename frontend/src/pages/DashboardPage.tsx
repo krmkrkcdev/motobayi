@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Card, Col, Descriptions, Row, Tag, Typography } from 'antd'
+import { Card, Col, Descriptions, Row, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { can, LEVEL_LABELS, ORG_TYPE_LABELS, useMe } from '../app/me'
 import { MODULES } from '../app/modules'
-import { api, http } from '../shared/api/http'
+import { api } from '../shared/api/http'
 import { formatMoney } from './catalog/shared'
 import { Kpi } from './reports/chart'
 import { formatDays } from './reports/format'
@@ -58,11 +58,6 @@ function Highlights() {
 
 export function DashboardPage() {
   const me = useMe()
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => http<{ status: string }>('/actuator/health'),
-    refetchInterval: 30_000,
-  })
   // Saat sayfa açıldığında bir kez okunur: selamlama ve tarih her yeniden çizimde değişmesin.
   const [now] = useState(() => new Date())
   if (!me.data) return null
@@ -78,8 +73,6 @@ export function DashboardPage() {
           <h1>{greeting(now.getHours())}, {d.user.fullName.split(' ')[0]}</h1>
           <p>{now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {d.organization.name}</p>
         </div>
-        <Badge status={health.data?.status === 'UP' ? 'success' : health.isLoading ? 'processing' : 'error'}
-          text={<Typography.Text type="secondary">{health.data?.status === 'UP' ? 'Sistem çalışıyor' : health.isLoading ? 'Kontrol ediliyor' : 'Sisteme ulaşılamıyor'}</Typography.Text>} />
       </div>
 
       <Row gutter={[16, 16]}>

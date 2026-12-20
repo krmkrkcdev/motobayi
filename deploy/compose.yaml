@@ -72,7 +72,8 @@ services:
     volumes:
       - kafka:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      # Kafka'nın kendi aracı her yoklamada yeni bir JVM açar ve boşta yükün çoğu ondan gelir; port yoklaması yeter.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9092"]
       interval: 15s
       timeout: 15s
       retries: 20
@@ -123,11 +124,10 @@ services:
   pikero-photos:
     <<: *ortak
     container_name: pikero-photos
-    mem_limit: 256m
+    mem_limit: 320m   # ~100 MB kullanır; sınır 256 MB olunca SeaweedFS boşta sürekli döner (ölçüldü: %20 → %1 işlemci)
     image: chrislusf/seaweedfs:4.58
     command: ["mini", "-dir=/data", "-bucket=pikero-photos"]
     environment:
-      GOMEMLIMIT: 180MiB
       AWS_ACCESS_KEY_ID: pikero
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}
     ports: ["127.0.0.1:28333:8333"]
@@ -166,9 +166,13 @@ services:
       S3_ACCESS_KEY: pikero
       S3_SECRET_KEY: ${S3_SECRET_KEY:?}
       S3_BUCKET: pikero-photos
-      # Sunucuda Grafana yığını yok; telemetri gönderme.
+      # Sunucuda izleme yok: iz ve metrik ne üretilir ne gönderilir. Yalnızca sağlık ucu açık (healthcheck için).
+      MANAGEMENT_OPENTELEMETRY_ENABLED: "false"
       MANAGEMENT_TRACING_EXPORT_ENABLED: "false"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "0"
+      MANAGEMENT_DEFAULTS_METRICS_EXPORT_ENABLED: "false"
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "false"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
     ports: ["127.0.0.1:28080:8080"]
     networks: [default, proxy]
     depends_on:
