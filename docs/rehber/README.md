@@ -1,4 +1,4 @@
-# MotoBayi Rehberi
+# PikeRO Rehberi
 
 Bu rehber projeyi sade bir dille anlatır: sistem ne yapar, Kafka neden var, her aşamada ne eklendi, ekranlar neden böyle
 görünüyor ve hangi Java teknolojisi hangi sorunu çözüyor. Ekranlardaki bütün kişi, firma ve rakamlar sentetiktir.
@@ -8,7 +8,7 @@ Dosya yolları, sınıf adları ve ayrıntılı gerekçeler için teknik belgele
 
 **İçindekiler**
 
-1. [MotoBayi ne yapar?](#1-motobayi-ne-yapar)
+1. [PikeRO ne yapar?](#1-pikero-ne-yapar)
 2. [Sistemin parçaları](#2-sistemin-parçaları)
 3. [Kafka](#3-kafka)
 4. [Aşamalar](#4-aşamalar)
@@ -17,7 +17,7 @@ Dosya yolları, sınıf adları ve ayrıntılı gerekçeler için teknik belgele
 7. [Bir iş emrinin yolculuğu](#7-bir-iş-emrinin-yolculuğu)
 8. [Sözlük](#8-sözlük)
 
-## 1. MotoBayi ne yapar?
+## 1. PikeRO ne yapar?
 
 Motosiklet satan ve tamir eden bayilerin günlük işini yönetir. Üç tür kullanıcı vardır:
 
@@ -37,17 +37,17 @@ flowchart TB
 
 **Örnek bir gün.** Müşteri motosikletini Kadıköy Motor'a getirir. Bayi bir *iş emri* açar, yapılacak işçiliği ve
 parçaları yazar. Balata müşterinin cebinden, arızalı parça garantiden karşılanacaktır. İş bitince iki şey olmalıdır:
-müşteriye fatura hazırlanmalı ve garanti parası distribütörden istenmelidir. MotoBayi bu ikisini kendiliğinden hazırlar.
+müşteriye fatura hazırlanmalı ve garanti parası distribütörden istenmelidir. PikeRO bu ikisini kendiliğinden hazırlar.
 
 ## 2. Sistemin parçaları
 
-MotoBayi **tek bir uygulamadır**, ama içi odalara ayrılmış bir bina gibidir. Her odaya *modül* diyoruz. Bir modül
+PikeRO **tek bir uygulamadır**, ama içi odalara ayrılmış bir bina gibidir. Her odaya *modül* diyoruz. Bir modül
 diğerinin dolabını açamaz, yalnızca kapısından bir şey isteyebilir.
 
 ```mermaid
 flowchart TB
     U["Tarayıcı<br/>React ekranları"] --> APP
-    subgraph APP["MotoBayi uygulaması (Java)"]
+    subgraph APP["PikeRO uygulaması (Java)"]
         direction LR
         M1["Kimlik"] ~~~ M2["Katalog"] ~~~ M3["Stok"] ~~~ M4["Servis"]
         M5["Garanti"] ~~~ M6["Muhasebe"] ~~~ M7["Raporlar"]
@@ -210,7 +210,7 @@ bekleyen haberler kaldığı yerden işlenir.
 Altyapı çalışırken `http://localhost:18085` adresinde Kafka'nın içi görünür. Her haber türü bir satır, yanında da
 `-dlt` ile biten "işlenemeyenler" bölümü var:
 
-![Kafka arayüzünde MotoBayi topic'leri](gorseller/kafka-ui.jpg)
+![Kafka arayüzünde PikeRO topic'leri](gorseller/kafka-ui.jpg)
 
 **Tek cümleyle:** Kafka'yı, bir modülde olan işi diğerlerine onları bekletmeden ve haberi kaybetmeden duyurmak için kullandık.
 

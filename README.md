@@ -1,4 +1,4 @@
-# MotoBayi: Motosiklet Bayi ve Distribütör Yönetim Platformu
+# PikeRO: Çok Markalı Servis ve Bayi Yönetim Platformu
 
 Birden çok distribütör ve markaya hizmet veren, bayilerin servis (iş emri), garanti, yedek parça
 stoğu ve ön muhasebe işlemlerini yönettiği çok kiracılı (multi-tenant) bir platform.
@@ -104,7 +104,7 @@ Keycloak'ın yerel giriş temasındadır (`infra/keycloak-theme/`, `demo-users.j
 
 | Kullanıcı | Organizasyon | Rol |
 |---|---|---|
-| `admin` | MotoBayi Platform | Platform Yöneticisi |
+| `admin` | PikeRO Platform | Platform Yöneticisi |
 | `anadolu.admin` | Anadolu Moto Dağıtım (distribütör) | Distribütör Yöneticisi |
 | `anadolu.garanti` | Anadolu Moto Dağıtım (distribütör) | Distribütör Garanti Uzmanı |
 | `ege.admin` | Ege Motor Distribütörlük (distribütör) | Distribütör Yöneticisi |
@@ -158,6 +158,7 @@ docker compose exec keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credential
 │   ├── gereksinimler.md    Alan gereksinimleri ve iş kuralları
 │   ├── asamalar/           Aşama belgeleri (her aşamanın özeti ve öğrenilenler)
 │   └── adr/                Mimari karar kayıtları
+├── deploy/                 Sunucu kurulumu: Docker imajları, compose, nginx, kurulum betiği
 └── compose.yaml            Yerel altyapı
 ```
 
@@ -179,10 +180,11 @@ docker compose exec keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credential
 
 ## Belgeler
 
+- [Sunucuya kurma: pikero.devposs.com, nginx, sertifika, güncelleme](deploy/README.md)
 - [Alan gereksinimleri ve iş kuralları](docs/gereksinimler.md)
 - [Mimari karar kayıtları (ADR)](docs/adr/README.md)
 - [Aşama belgeleri: her aşamada ne yapıldı, neden, nasıl denenir](docs/asamalar/README.md)
-- [Sade rehber: sistem, Kafka, aşamalar, tasarım ve Java teknolojileri](docs/rehber/README.md) ([PDF](docs/rehber/MotoBayi-Rehberi.pdf))
+- [Sade rehber: sistem, Kafka, aşamalar, tasarım ve Java teknolojileri](docs/rehber/README.md) ([PDF](docs/rehber/PikeRO-Rehberi.pdf))
 - [Java teknolojileri: kodda nerede, ne iş yapıyor (diyagramlarla)](docs/java-teknolojileri.md) ([PDF](docs/rehber/Java-Teknolojileri.pdf))
 - [Arayüz tasarımı: renk, yazı tipi, bileşen kuralları](docs/tasarim.md)
 - [Performans ölçümleri ve yük testi](docs/asamalar/8-performans-ve-saglamlastirma.md) (`perf/` klasörü)

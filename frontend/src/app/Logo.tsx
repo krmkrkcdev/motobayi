@@ -1,4 +1,4 @@
-/** MotoBayi işareti: hız göstergesi (kadran + ibre). Favicon ile aynı çizim. */
+/** PikeRO işareti: hız göstergesi (kadran + ibre). Favicon ile aynı çizim. */
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
