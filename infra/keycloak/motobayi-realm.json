@@ -57,7 +57,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_ADMIN_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -73,7 +73,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -89,7 +89,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -105,7 +105,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -121,7 +121,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -137,7 +137,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -153,7 +153,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -169,7 +169,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -185,7 +185,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
@@ -201,7 +201,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
+          "value": "Test1234!",
           "temporary": false
         }
       ]
