@@ -1,7 +1,7 @@
 # PikeRO'yu sunucuya kurma
 
 Hedef adres: **https://pikero.devposs.com**. Her şey tek Linux sunucuda, Docker içinde çalışır; dışarıya açık tek kapı
-sunucudaki nginx'tir.
+sunucudaki nginx'tir (ya da Nginx Proxy Manager).
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ flowchart LR
     K --> P
 ```
 
-**Gerekenler:** Docker (compose 2.24+), nginx, certbot (`python3-certbot-nginx`), en az 4 GB bellek ve 15 GB boş disk.
+**Gerekenler:** Docker (compose 2.24+), Nginx Proxy Manager ya da nginx + certbot, en az 4 GB bellek ve 15 GB boş disk.
 
 ## 1. DNS
 
@@ -35,7 +35,41 @@ Projeyi sunucuya alın (depo gizli olduğu için GitHub'da bu sunucuya salt okun
 Betik ilk çalışmada `deploy/.env` dosyasını rastgele şifrelerle üretir, imajları derler, servisler sağlıklı olana kadar
 bekler. Veritabanı sentetik demo verisiyle açılır.
 
-## 3. Sertifika ve nginx
+## 3. Alan adını bağlama
+
+### Nginx Proxy Manager ile (pikero.devposs.com sunucusu böyle)
+
+NPM kendi konteynerinde çalıştığı için `127.0.0.1`'e değil, `pikero-proxy` ağına bağlanır. Bu ağda yalnızca dışarı açılan
+dört servis vardır; veritabanı, Kafka ve Redis görünmez.
+
+```bash
+docker ps --filter ancestor=jc21/nginx-proxy-manager --format '{{.Names}}'   # NPM konteynerinin adı
+docker network connect pikero-proxy <NPM-konteynerinin-adı>
+```
+
+Bağlantı, NPM konteyneri yeniden oluşturulursa kaybolur. Kalıcı olması için NPM'in kendi compose dosyasına da yazın:
+
+```yaml
+services:
+  app:                       # NPM servisinin adı
+    networks: [default, pikero-proxy]
+networks:
+  pikero-proxy:
+    external: true
+```
+
+Sonra NPM panelinde **Hosts → Proxy Hosts → Add Proxy Host**:
+
+| Sekme | Alan | Değer |
+|---|---|---|
+| Details | Domain Names | `pikero.devposs.com` |
+| Details | Scheme / Forward Hostname / Port | `http` / `pikero-web` / `8080` |
+| Details | Cache Assets, Block Common Exploits | kapalı |
+| SSL | SSL Certificate | Request a new SSL Certificate |
+| SSL | Force SSL, HTTP/2 Support | açık |
+| Advanced (⚙) | Custom Nginx Configuration | [`nginx/npm-advanced.conf`](nginx/npm-advanced.conf) dosyasının tamamı |
+
+### Doğrudan sunucuya kurulu nginx ile
 
 ```bash
 sudo certbot certonly --nginx -d pikero.devposs.com --deploy-hook "systemctl reload nginx"
@@ -45,7 +79,9 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Sıra önemli: nginx dosyası sertifikayı gösterdiği için önce sertifika alınır. `sites-enabled` klasörü olmayan dağıtımlarda
-(RHEL, Alma) dosya `/etc/nginx/conf.d/` altına kopyalanır. `deploy/nginx/web.conf` konteynerin içindedir, elle kopyalanmaz.
+(RHEL, Alma) dosya `/etc/nginx/conf.d/` altına kopyalanır.
+
+`deploy/nginx/web.conf` iki durumda da konteynerin içindedir, elle kopyalanmaz.
 
 ## Giriş bilgileri
 
