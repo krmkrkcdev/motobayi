@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 /** Swagger UI'da "Authorize" butonu: Keycloak'tan alınan token ile API denenebilir. */
 @Configuration
 @OpenAPIDefinition(
-        info = @Info(title = "MotoBayi API", version = "v1",
-                description = "Motosiklet bayi ve distribütör yönetim platformu"),
+        info = @Info(title = "PikeRO API", version = "v1",
+                description = "Çok markalı servis, bayi ve distribütör yönetim platformu"),
         security = @SecurityRequirement(name = "bearer"))
 @SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 class OpenApiConfig {

@@ -1,9 +1,10 @@
 {
   "realm": "motobayi",
   "enabled": true,
-  "displayName": "MotoBayi",
+  "displayName": "PikeRO",
   "loginTheme": "motobayi",
-  "sslRequired": "none",
+  "sslRequired": "${PIKERO_SSL_REQUIRED:none}",
+  "bruteForceProtected": true,
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -18,27 +19,27 @@
   "clients": [
     {
       "clientId": "motobayi-web",
-      "name": "MotoBayi Web",
+      "name": "PikeRO Web",
       "publicClient": true,
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": "${PIKERO_DIRECT_GRANTS:true}",
       "implicitFlowEnabled": false,
       "redirectUris": [
-        "http://localhost:15173/*"
+        "${PIKERO_WEB_URL:http://localhost:15173}/*"
       ],
       "webOrigins": [
-        "http://localhost:15173"
+        "${PIKERO_WEB_URL:http://localhost:15173}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:15173/*"
+        "post.logout.redirect.uris": "${PIKERO_WEB_URL:http://localhost:15173}/*"
       }
     },
     {
       "clientId": "motobayi-backend",
-      "name": "MotoBayi Backend (Keycloak Admin API)",
+      "name": "PikeRO Backend (Keycloak Admin API)",
       "publicClient": false,
-      "secret": "motobayi-backend-dev-secret",
+      "secret": "${KEYCLOAK_CLIENT_SECRET:motobayi-backend-dev-secret}",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false
@@ -51,12 +52,12 @@
       "enabled": true,
       "firstName": "Platform",
       "lastName": "Yöneticisi",
-      "email": "admin@motobayi.local",
+      "email": "admin@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_ADMIN_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -67,12 +68,12 @@
       "enabled": true,
       "firstName": "Ayşe",
       "lastName": "Demir",
-      "email": "anadolu.admin@motobayi.local",
+      "email": "anadolu.admin@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -83,12 +84,12 @@
       "enabled": true,
       "firstName": "Murat",
       "lastName": "Kaya",
-      "email": "anadolu.garanti@motobayi.local",
+      "email": "anadolu.garanti@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -99,12 +100,12 @@
       "enabled": true,
       "firstName": "Elif",
       "lastName": "Şahin",
-      "email": "ege.admin@motobayi.local",
+      "email": "ege.admin@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -115,12 +116,12 @@
       "enabled": true,
       "firstName": "Hakan",
       "lastName": "Yıldız",
-      "email": "kadikoy.sahip@motobayi.local",
+      "email": "kadikoy.sahip@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -131,12 +132,12 @@
       "enabled": true,
       "firstName": "Zeynep",
       "lastName": "Arslan",
-      "email": "kadikoy.danisman@motobayi.local",
+      "email": "kadikoy.danisman@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -147,12 +148,12 @@
       "enabled": true,
       "firstName": "Emre",
       "lastName": "Çelik",
-      "email": "kadikoy.teknisyen@motobayi.local",
+      "email": "kadikoy.teknisyen@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -163,12 +164,12 @@
       "enabled": true,
       "firstName": "Burak",
       "lastName": "Öztürk",
-      "email": "kadikoy.depo@motobayi.local",
+      "email": "kadikoy.depo@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -179,12 +180,12 @@
       "enabled": true,
       "firstName": "Selin",
       "lastName": "Aydın",
-      "email": "kadikoy.muhasebe@motobayi.local",
+      "email": "kadikoy.muhasebe@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]
@@ -195,12 +196,12 @@
       "enabled": true,
       "firstName": "Can",
       "lastName": "Koç",
-      "email": "bornova.sahip@motobayi.local",
+      "email": "bornova.sahip@pikero.local",
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Test1234!",
+          "value": "${PIKERO_DEMO_PASSWORD:Test1234!}",
           "temporary": false
         }
       ]

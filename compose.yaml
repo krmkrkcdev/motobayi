@@ -1,4 +1,4 @@
-# MotoBayi yerel geliştirme altyapısı.
+# PikeRO yerel geliştirme altyapısı.
 #   docker compose up -d        → tüm altyapı
 #   docker compose ps           → durum
 #   docker compose down -v      → her şeyi verisiyle sil

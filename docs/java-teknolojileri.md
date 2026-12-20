@@ -1,4 +1,4 @@
-# MotoBayi'de Java teknolojileri: nerede, ne iş yapıyor?
+# PikeRO'da Java teknolojileri: nerede, ne iş yapıyor?
 
 Bu belge, projede kullanılan her Java teknolojisinin **kodda hangi dosyada durduğunu** ve **hangi sorunu çözdüğünü**
 diyagramlarla anlatır. Her başlıkta önce "neden", sonra "nerede", en sonda kısa bir kod parçası var.
