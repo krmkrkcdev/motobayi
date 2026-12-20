@@ -102,8 +102,6 @@ services:
       PIKERO_WEB_URL: https://${DOMAIN:?}
       PIKERO_SSL_REQUIRED: external
       PIKERO_DIRECT_GRANTS: "false"
-      PIKERO_ADMIN_PASSWORD: ${PIKERO_ADMIN_PASSWORD:?}
-      PIKERO_DEMO_PASSWORD: ${PIKERO_DEMO_PASSWORD:?}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?}
       KC_DB_POOL_MAX_SIZE: 10
       JAVA_OPTS_KC_HEAP: -Xms96m -Xmx288m
@@ -126,7 +124,8 @@ services:
     container_name: pikero-photos
     mem_limit: 320m   # ~100 MB kullanır; sınır 256 MB olunca SeaweedFS boşta sürekli döner (ölçüldü: %20 → %1 işlemci)
     image: chrislusf/seaweedfs:4.58
-    command: ["mini", "-dir=/data", "-bucket=pikero-photos"]
+    # Depo ~1 GB olunca yeni yükleme reddedilir (denendi): şifreler herkese açık, fotoğraf yükleyerek ortak disk doldurulamasın.
+    command: ["mini", "-dir=/data", "-bucket=pikero-photos", "-master.volumeSizeLimitMB=128", "-volume.max=12"]
     environment:
       AWS_ACCESS_KEY_ID: pikero
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}

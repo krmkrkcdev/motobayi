@@ -21,8 +21,11 @@
 - **İmajlar geliştiricinin bilgisayarında derlenir** (`deploy/gonder.sh`), sunucuya hazır gider.
 - **Token'ın `iss` alanı dış adres, imza anahtarları iç adres.** Backend anahtarları `keycloak:8080`'den alır; açılışı
   DNS'e, sertifikaya ya da nginx'e bağlı olmaz.
-- **Şifreler sunucuda üretilir** (`deploy/kur.sh` → `deploy/.env`, depoya girmez). Realm dosyası tektir; değişen değerler
-  yer tutucudur (`${PIKERO_DEMO_PASSWORD:Test1234!}`), yerelde varsayılanlar geçerlidir.
+- **Servis şifreleri sunucuda üretilir** (`deploy/kur.sh` → `deploy/.env`, depoya girmez). Realm dosyası tektir; değişen
+  değerler yer tutucudur (`${KEYCLOAK_CLIENT_SECRET:…}`), yerelde varsayılanlar geçerlidir.
+- **Demo kullanıcıların şifresi herkese açıktır** ve giriş sayfasında yazar: amaç, deneyenin hemen girebilmesi. Bedeli,
+  herkesin veriyi değiştirebilmesidir; veri sentetik olduğu için kabul edildi. Keycloak'ın hesap sayfası kapalıdır (kimse
+  demo şifresini değiştiremez), fotoğraf deposunun boyutu sınırlıdır (paylaşılan disk dolmaz).
 - **Dışarıya kapalı olanlar:** Keycloak yönetim paneli ve `master` realm'i, `/actuator`, Swagger, şifreyle doğrudan token
   alma (password grant). Üst üste hatalı girişte hesap geçici kilitlenir.
 - **Sentetik veriyle açılır.** Boş bir sistemde gösterilecek bir şey yoktur; gerçek kullanımda seed satırları kaldırılır.

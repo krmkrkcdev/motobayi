@@ -1,8 +1,8 @@
 /*
- * Yerel geliştirme için demo kullanıcı listesi: bir kullanıcıya tıklanınca form dolar ve gönderilir.
+ * Demo kullanıcı listesi: bir kullanıcıya tıklanınca form dolar ve gönderilir. Yerelde ve gösterim sunucusunda görünür.
  *
- * Kullanıcılar ve ortak şifre infra/keycloak/motobayi-realm.json dosyasındaki sentetik kayıtlardır. Liste yalnızca
- * sayfa bu bilgisayardan (localhost) açıldığında görünür; tema yanlışlıkla başka bir ortama taşınırsa hiçbir şey eklemez.
+ * Kullanıcılar ve ortak şifre infra/keycloak/motobayi-realm.json dosyasındaki sentetik kayıtlardır; şifre bilerek herkese
+ * açıktır. Gerçek veri girilecek bir kurulumda theme.properties'teki "scripts" satırı ve demo kullanıcılar kaldırılır.
  */
 (() => {
   const PASSWORD = 'Test1234!'
@@ -15,8 +15,6 @@
     ['kadikoy.sahip', 'Bayi sahibi', 'Servis, stok, cari ve faturaları yönetir'],
     ['kadikoy.teknisyen', 'Bayi teknisyeni', 'Yalnızca iş emirlerini ve parça kataloğunu görür'],
   ]
-
-  const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag)
@@ -35,7 +33,7 @@
     const form = document.getElementById('kc-form-login')
     const main = document.querySelector('.pf-v5-c-login__main')
     // Kullanıcı adı alanı olmayan sayfalarda (yeniden şifre isteme gibi) liste gösterilmez.
-    if (!LOCAL_HOSTS.includes(location.hostname) || !form?.querySelector('#username') || !main) return
+    if (!form?.querySelector('#username') || !main) return
 
     const panel = el('section', 'demo-users')
     panel.setAttribute('aria-label', 'Demo kullanıcılar')
