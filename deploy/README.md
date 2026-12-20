@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 **Gerekenler:** Docker (compose 2.24+), Nginx Proxy Manager ya da nginx + certbot, yaklaşık 1,5 GB boş bellek
-(çalışırken ~1,2 GB kullanır, sınırların toplamı 2,3 GB) ve 5 GB boş disk.
+(çalışırken ~1,2 GB kullanır, sınırların toplamı 2,4 GB) ve 5 GB boş disk.
 
 ## 1. DNS
 
@@ -116,4 +116,5 @@ değiştirmek çalışan sistemi değiştirmez.
 ## Sınırlar
 
 - Tek makine, tek Kafka düğümü: gösterim için uygundur, kesintisiz hizmet için değil.
-- Otomatik yedek ve izleme (Grafana) kurulmaz.
+- Otomatik yedek kurulmaz. İzleme (OpenTelemetry, metrikler, Grafana) sunucuda kapalıdır; `deploy/compose.yaml` içindeki
+  `MANAGEMENT_...` satırlarından açılır.
