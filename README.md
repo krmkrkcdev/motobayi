@@ -99,8 +99,8 @@ Port kuralı: standart portun başına "1" eklenir, böylece makinedeki diğer p
 
 Giriş sayfası ana akıştaki beş kullanıcıyı listeler (`admin`, `anadolu.admin`, `anadolu.garanti`, `kadikoy.sahip`,
 `kadikoy.teknisyen`); birine tıklamak o kullanıcıyla giriş yapar. Diğerleriyle kullanıcı adı yazılarak girilir. Tüm
-kullanıcıların şifresi `Test1234!` (yalnızca yerel geliştirme; kaynak: `infra/keycloak/motobayi-realm.json`). Liste
-Keycloak'ın yerel giriş temasındadır (`infra/keycloak-theme/`, `demo-users.js`) ve yalnızca `localhost`'ta görünür.
+kullanıcıların şifresi `Test1234!` (kaynak: `infra/keycloak/motobayi-realm.json`). Liste Keycloak'ın giriş temasındadır
+(`infra/keycloak-theme/`, `demo-users.js`); yerelde ve gösterim sunucusunda görünür.
 
 | Kullanıcı | Organizasyon | Rol |
 |---|---|---|

@@ -84,12 +84,15 @@ Sıra önemli: nginx dosyası sertifikayı gösterdiği için önce sertifika al
 
 ## Giriş bilgileri
 
-```bash
-grep PIKERO_ deploy/.env
-```
+Giriş sayfasında demo kullanıcılar yereldeki gibi listelenir; birine tıklayan o kullanıcıyla girer. Ortak şifre
+`Test1234!` ve bilerek herkese açıktır: **bu kuruluma gerçek veri girmeyin.** `admin` dahil herkes veri ekleyip değiştirebilir.
 
-`PIKERO_ADMIN_PASSWORD` yalnızca `admin` kullanıcısınındır; diğer demo kullanıcılar (`kadikoy.sahip`, `anadolu.admin`…)
-`PIKERO_DEMO_PASSWORD` ile girer. Yereldeki `Test1234!` sunucuda çalışmaz ve giriş sayfasındaki demo listesi sunucuda çıkmaz.
+Deneyenler birbirini engellemesin diye Keycloak'ın "hesabım" sayfası kapalıdır (şifre değiştirilemez), her kurulumda demo
+şifreleri eski değerine döner ve fotoğraf deposu ~1 GB ile sınırlıdır.
+
+Gerçek kullanıma geçerken: boş bir veritabanıyla başlayın, `deploy/compose.yaml`'daki iki `SPRING_FLYWAY_...` satırını,
+`infra/keycloak/motobayi-realm.json`'daki demo kullanıcıları, `deploy/kur.sh`'taki demo şifresi adımını ve
+`infra/keycloak-theme/motobayi/login/theme.properties`'teki `scripts` satırını kaldırın.
 
 ## Keycloak yönetim paneli
 
