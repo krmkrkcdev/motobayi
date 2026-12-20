@@ -53,12 +53,12 @@ export function AppLayout() {
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Sider breakpoint="lg" collapsible collapsed={collapsed} onCollapse={setCollapsed} width={240}
         style={{ position: 'sticky', top: 0, height: '100vh', overflow: 'auto' }}>
-        <Link to="/" className="brand" aria-label="MotoBayi ana sayfa">
+        <Link to="/" className="brand" aria-label="PikeRO ana sayfa">
           <Logo />
           {!collapsed && (
             <div>
-              <div className="brand-name">MotoBayi</div>
-              <div className="brand-sub">Bayi yönetimi</div>
+              <div className="brand-name">PikeRO</div>
+              <div className="brand-sub">Servis yönetimi</div>
             </div>
           )}
         </Link>
@@ -77,7 +77,7 @@ export function AppLayout() {
           position: 'sticky', top: 0, zIndex: 10 }}>
           <Breadcrumb
             items={[
-              { title: <Link to="/">MotoBayi</Link> },
+              { title: <Link to="/">PikeRO</Link> },
               ...(module && page && module.label !== page.title ? [{ title: module.label }] : []),
               ...(page ? [{ title: isDetail ? <Link to={page.path}>{page.title}</Link> : page.title }] : []),
               ...(isDetail ? [{ title: 'Detay' }] : []),
