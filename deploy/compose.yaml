@@ -4,16 +4,24 @@
 # Veritabanı, Kafka ve Redis'in portu hiç açılmaz; diğerleri yalnızca 127.0.0.1'den, nginx üzerinden erişilir.
 name: pikero
 
+# Servis adları bilerek "pikero-" ile başlar: vekil ağı başka uygulamalarla ortaktır ve servis adı o ağda da ad olur.
+# "backend" ya da "redis" gibi genel bir ad, başka bir uygulamanın trafiğini buraya (ya da tersine) çekebilir.
 x-ortak: &ortak
   restart: unless-stopped
+  # Sunucu başka uygulamalarla paylaşılıyor. Her servisin bellek sınırı var; makinede bellek yine de biterse
+  # işletim sistemi önce bunları kapatsın, diğer uygulamaları değil.
+  oom_score_adj: 800
   logging:
     driver: json-file
     options: { max-size: 10m, max-file: "3" }
 
 services:
-  postgres:
+  pikero-postgres:
     <<: *ortak
+    container_name: pikero-postgres
+    mem_limit: 256m
     image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=50"]
     environment:
       POSTGRES_DB: motobayi
       POSTGRES_USER: motobayi
@@ -26,25 +34,29 @@ services:
       interval: 5s
       retries: 30
 
-  redis:
+  pikero-redis:
     <<: *ortak
+    container_name: pikero-redis
+    mem_limit: 64m
     image: redis:7.4-alpine
-    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--save", "", "--maxmemory", "40mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 20
 
   # Tek düğüm: gösterim ortamı için yeterli. Olaylar ayrıca outbox tablosunda durduğundan asıl kaynak PostgreSQL'dir.
-  kafka:
+  pikero-kafka:
     <<: *ortak
+    container_name: pikero-kafka
+    mem_limit: 448m
     image: apache/kafka:3.9.1
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@pikero-kafka:9093
       KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://pikero-kafka:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -52,7 +64,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx224m
+      KAFKA_JVM_PERFORMANCE_OPTS: -XX:+UseSerialGC
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 5
+      KAFKA_LOG_CLEANER_DEDUPE_BUFFER_SIZE: 16777216   # varsayılan 128 MB küçük yığına sığmaz
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
       - kafka:/var/lib/kafka/data
@@ -62,15 +77,17 @@ services:
       timeout: 15s
       retries: 20
 
-  keycloak:
+  pikero-keycloak:
     <<: *ortak
+    container_name: pikero-keycloak
+    mem_limit: 640m
     image: quay.io/keycloak/keycloak:26.4
     command: ["start", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_URL: jdbc:postgresql://pikero-postgres:5432/keycloak
       KC_DB_USERNAME: motobayi
       KC_DB_PASSWORD: ${DB_PASSWORD:?}
       KC_HEALTH_ENABLED: "true"
@@ -87,59 +104,64 @@ services:
       PIKERO_ADMIN_PASSWORD: ${PIKERO_ADMIN_PASSWORD:?}
       PIKERO_DEMO_PASSWORD: ${PIKERO_DEMO_PASSWORD:?}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?}
-      JAVA_OPTS_KC_HEAP: -Xms256m -Xmx512m
+      KC_DB_POOL_MAX_SIZE: 10
+      JAVA_OPTS_KC_HEAP: -Xms96m -Xmx288m
+      JAVA_OPTS_APPEND: -XX:-UseG1GC -XX:+UseSerialGC   # kc.sh G1 seçer; önce o kapatılmazsa JVM açılmaz
     ports: ["127.0.0.1:28180:8080"]
-    networks:
-      default:
-      proxy: { aliases: [pikero-keycloak] }
+    networks: [default, proxy]
     volumes:
       - ../infra/keycloak:/opt/keycloak/data/import:ro
       - ../infra/keycloak-theme/motobayi:/opt/keycloak/themes/motobayi:ro
     depends_on:
-      postgres: { condition: service_healthy }
+      pikero-postgres: { condition: service_healthy }
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s
       retries: 30
       start_period: 30s
 
-  objectstore:
+  pikero-photos:
     <<: *ortak
+    container_name: pikero-photos
+    mem_limit: 256m
     image: chrislusf/seaweedfs:4.58
     command: ["mini", "-dir=/data", "-bucket=pikero-photos"]
     environment:
+      GOMEMLIMIT: 180MiB
       AWS_ACCESS_KEY_ID: pikero
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}
     ports: ["127.0.0.1:28333:8333"]
-    networks:
-      default:
-      proxy: { aliases: [pikero-photos] }
+    networks: [default, proxy]
     volumes:
       - objectstore:/data
 
-  backend:
+  pikero-backend:
     <<: *ortak
+    container_name: pikero-backend
+    mem_limit: 640m
+    image: pikero-backend
     build: { context: .., dockerfile: deploy/backend.Dockerfile }
-    mem_limit: 1g
     environment:
+      JAVA_TOOL_OPTIONS: -Xms96m -Xmx288m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+      DB_POOL_SIZE: 10
       SERVER_PORT: 8080
       SERVER_FORWARDHEADERSSTRATEGY: framework
       LOG_FORMAT: ecs
       # Gösterim ortamı: boş değil, sentetik verilerle (db/seed) açılır. Gerçek kullanımda bu iki satır kaldırılır.
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
       SPRING_FLYWAY_OUTOFORDER: "true"
-      DB_URL: jdbc:postgresql://postgres:5432/motobayi
+      DB_URL: jdbc:postgresql://pikero-postgres:5432/motobayi
       DB_USER: motobayi
       DB_PASSWORD: ${DB_PASSWORD:?}
-      REDIS_HOST: redis
+      REDIS_HOST: pikero-redis
       REDIS_PORT: 6379
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_BOOTSTRAP_SERVERS: pikero-kafka:9092
       # Token'ın "iss" alanı dışarıdaki adrestir; imza anahtarları ise konteyner ağının içinden alınır.
       OIDC_ISSUER_URI: https://${DOMAIN:?}/auth/realms/motobayi
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/auth/realms/motobayi/protocol/openid-connect/certs
-      KEYCLOAK_URL: http://keycloak:8080/auth
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://pikero-keycloak:8080/auth/realms/motobayi/protocol/openid-connect/certs
+      KEYCLOAK_URL: http://pikero-keycloak:8080/auth
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?}
-      S3_ENDPOINT: http://objectstore:8333
+      S3_ENDPOINT: http://pikero-photos:8333
       S3_PUBLIC_ENDPOINT: https://${DOMAIN:?}
       S3_ACCESS_KEY: pikero
       S3_SECRET_KEY: ${S3_SECRET_KEY:?}
@@ -148,36 +170,37 @@ services:
       MANAGEMENT_TRACING_EXPORT_ENABLED: "false"
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "false"
     ports: ["127.0.0.1:28080:8080"]
-    networks:
-      default:
-      proxy: { aliases: [pikero-backend] }
+    networks: [default, proxy]
     depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      kafka: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
+      pikero-postgres: { condition: service_healthy }
+      pikero-redis: { condition: service_healthy }
+      pikero-kafka: { condition: service_healthy }
+      pikero-keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health/readiness"]
       interval: 10s
       retries: 30
       start_period: 40s
 
-  web:
+  pikero-web:
     <<: *ortak
+    container_name: pikero-web
+    mem_limit: 64m
+    image: pikero-web
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
       args:
         VITE_OIDC_AUTHORITY: https://${DOMAIN:?}/auth/realms/motobayi
     ports: ["127.0.0.1:28090:8080"]
-    networks:
-      default:
-      proxy: { aliases: [pikero-web] }
+    networks: [default, proxy]
 
 networks:
-  # Nginx Proxy Manager gibi konteynerde çalışan bir vekil bu ağa bağlanır; veritabanı, Kafka ve Redis bu ağda yoktur.
   proxy:
-    name: pikero-proxy
+    # Ters vekille (Nginx Proxy Manager) ortak ağ; sunucuda zaten vardır, yoksa kur.sh açar.
+    # Yalnızca dışarı açılan dört servis katılır; veritabanı, Kafka ve Redis katılmaz.
+    external: true
+    name: ${PROXY_NETWORK:-proxy-network}
 
 volumes:
   pgdata:

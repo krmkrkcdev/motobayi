@@ -14,7 +14,8 @@ flowchart LR
     K --> P
 ```
 
-**Gerekenler:** Docker (compose 2.24+), Nginx Proxy Manager ya da nginx + certbot, en az 4 GB bellek ve 15 GB boş disk.
+**Gerekenler:** Docker (compose 2.24+), Nginx Proxy Manager ya da nginx + certbot, yaklaşık 1,5 GB boş bellek
+(çalışırken ~1,2 GB kullanır, sınırların toplamı 2,3 GB) ve 5 GB boş disk.
 
 ## 1. DNS
 
@@ -26,39 +27,37 @@ flowchart LR
 
 ## 2. Uygulama
 
-Projeyi sunucuya alın (depo gizli olduğu için GitHub'da bu sunucuya salt okunur bir "deploy key" tanımlayın), sonra:
+Kendi bilgisayarınızdan (önerilen: derleme küçük sunucunun belleğini doldurmaz):
 
 ```bash
-./deploy/kur.sh
+./deploy/gonder.sh devposs
 ```
 
-Betik ilk çalışmada `deploy/.env` dosyasını rastgele şifrelerle üretir, imajları derler, servisler sağlıklı olana kadar
+İmajları burada sunucunun işlemcisine göre derler, yollar, `/opt/services/motobayi` klasörünü GitHub'daki dala getirir ve
+başlatır. Güncellemek için aynı komut yeniden çalıştırılır. Belleği bol bir sunucuda doğrudan orada da derlenebilir:
+
+```bash
+git clone git@github.com:krmkrkcdev/motobayi.git /opt/services/motobayi && cd /opt/services/motobayi && ./deploy/kur.sh
+```
+
+Betik ilk çalışmada `deploy/.env` dosyasını rastgele şifrelerle üretir, servisler sağlıklı olana kadar
 bekler. Veritabanı sentetik demo verisiyle açılır.
 
 ## 3. Alan adını bağlama
 
 ### Nginx Proxy Manager ile (pikero.devposs.com sunucusu böyle)
 
-NPM kendi konteynerinde çalıştığı için `127.0.0.1`'e değil, `pikero-proxy` ağına bağlanır. Bu ağda yalnızca dışarı açılan
-dört servis vardır; veritabanı, Kafka ve Redis görünmez.
+NPM kendi konteynerinde çalıştığı için `127.0.0.1`'e değil, ortak `proxy-network` ağından bağlanır. Kurulum bu ağa yalnızca
+dışarı açılan dört servisi ekler; veritabanı, Kafka ve Redis görünmez. Ağın adı farklıysa `deploy/.env` içindeki
+`PROXY_NETWORK` değiştirilir.
+
+Panel yalnızca sunucunun kendisinden açılır; kendi bilgisayarınızdan tünelle http://localhost:8181 adresine girin:
 
 ```bash
-docker ps --filter ancestor=jc21/nginx-proxy-manager --format '{{.Names}}'   # NPM konteynerinin adı
-docker network connect pikero-proxy <NPM-konteynerinin-adı>
+ssh -N -L 8181:127.0.0.1:81 devposs
 ```
 
-Bağlantı, NPM konteyneri yeniden oluşturulursa kaybolur. Kalıcı olması için NPM'in kendi compose dosyasına da yazın:
-
-```yaml
-services:
-  app:                       # NPM servisinin adı
-    networks: [default, pikero-proxy]
-networks:
-  pikero-proxy:
-    external: true
-```
-
-Sonra NPM panelinde **Hosts → Proxy Hosts → Add Proxy Host**:
+Panelde **Hosts → Proxy Hosts → Add Proxy Host**:
 
 | Sekme | Alan | Değer |
 |---|---|---|
@@ -101,12 +100,13 @@ Dışarıya kapalıdır. Kendi bilgisayarınızdan tünel açıp http://localhos
 ssh -L 28180:127.0.0.1:28180 kullanici@sunucu
 ```
 
-## Güncelleme, yedek, durdurma
+## Günlük, yedek, durdurma
+
+Sunucuda, `/opt/services/motobayi` içinde:
 
 ```bash
-git pull && ./deploy/kur.sh                                   # güncelle (veriler kalır)
-docker compose -f deploy/compose.yaml logs -f backend         # günlük
-docker compose -f deploy/compose.yaml exec -T postgres pg_dumpall -U motobayi | gzip > yedek.sql.gz
+docker compose -f deploy/compose.yaml logs -f pikero-backend         # günlük
+docker compose -f deploy/compose.yaml exec -T pikero-postgres pg_dumpall -U motobayi | gzip > yedek.sql.gz
 docker compose -f deploy/compose.yaml down                    # durdur (veriler kalır; -v eklenirse silinir)
 ```
 
