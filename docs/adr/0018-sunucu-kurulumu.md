@@ -5,13 +5,15 @@
 ## Bağlam
 - Proje `pikero.devposs.com` adresinde gösterim için yayınlanacak. Yereldeki `compose.yaml` buna uygun değil: şifreler
   depoda yazılı, portlar herkese açık, Keycloak geliştirme kipinde, uygulama ise IDE'den çalışıyor.
-- Sunucuda zaten bir nginx var; alan adı ve sertifika orada yönetiliyor.
+- Sunucuda zaten Nginx Proxy Manager (NPM) var; alan adları ve sertifikalar orada yönetiliyor. NPM de bir konteynerdir.
 
 ## Karar
 - **Ayrı bir `deploy/compose.yaml`**, ayrı proje adıyla (`pikero`). Yerel kurulumla veri ya da port paylaşmaz.
 - **Tek alan adı.** Arayüz `/`, API `/api/`, giriş `/auth/`, fotoğraflar `/pikero-photos/`. Tarayıcı için her şey aynı
   kaynaktır: CORS gerekmez, tek sertifika ve tek DNS kaydı yeter.
 - **TLS nginx'te biter.** Konteynerler yalnızca `127.0.0.1`'i dinler; PostgreSQL, Kafka ve Redis'in portu hiç açılmaz.
+- **NPM, `pikero-proxy` adlı ayrı bir ağdan bağlanır.** Bu ağda yalnızca dışarı açılan dört servis vardır. Düz nginx kullanan
+  sunucular için `127.0.0.1` portları ve ayrı bir ayar dosyası da duruyor.
 - **Token'ın `iss` alanı dış adres, imza anahtarları iç adres.** Backend anahtarları `keycloak:8080`'den alır; açılışı
   DNS'e, sertifikaya ya da nginx'e bağlı olmaz.
 - **Şifreler sunucuda üretilir** (`deploy/kur.sh` → `deploy/.env`, depoya girmez). Realm dosyası tektir; değişen değerler

@@ -89,6 +89,9 @@ services:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?}
       JAVA_OPTS_KC_HEAP: -Xms256m -Xmx512m
     ports: ["127.0.0.1:28180:8080"]
+    networks:
+      default:
+      proxy: { aliases: [pikero-keycloak] }
     volumes:
       - ../infra/keycloak:/opt/keycloak/data/import:ro
       - ../infra/keycloak-theme/motobayi:/opt/keycloak/themes/motobayi:ro
@@ -108,6 +111,9 @@ services:
       AWS_ACCESS_KEY_ID: pikero
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}
     ports: ["127.0.0.1:28333:8333"]
+    networks:
+      default:
+      proxy: { aliases: [pikero-photos] }
     volumes:
       - objectstore:/data
 
@@ -142,6 +148,9 @@ services:
       MANAGEMENT_TRACING_EXPORT_ENABLED: "false"
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "false"
     ports: ["127.0.0.1:28080:8080"]
+    networks:
+      default:
+      proxy: { aliases: [pikero-backend] }
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -161,6 +170,14 @@ services:
       args:
         VITE_OIDC_AUTHORITY: https://${DOMAIN:?}/auth/realms/motobayi
     ports: ["127.0.0.1:28090:8080"]
+    networks:
+      default:
+      proxy: { aliases: [pikero-web] }
+
+networks:
+  # Nginx Proxy Manager gibi konteynerde çalışan bir vekil bu ağa bağlanır; veritabanı, Kafka ve Redis bu ağda yoktur.
+  proxy:
+    name: pikero-proxy
 
 volumes:
   pgdata:
